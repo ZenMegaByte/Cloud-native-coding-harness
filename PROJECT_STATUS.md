@@ -2,9 +2,9 @@
 
 ## Current milestone
 
-Milestone 0 - Repository and development foundation.
+Milestone 1 - Rust execution service foundation.
 
-M0-B1 through M0-B5 complete locally. Awaiting milestone review.
+M1-B1 and M1-B2 complete. The Milestone 1 service gate is verified.
 
 ## Development environment
 
@@ -32,10 +32,14 @@ M0-B1 through M0-B5 complete locally. Awaiting milestone review.
 - [x] PostgreSQL connected and migrations verified.
 - [x] Task API implemented and tested.
 - [x] CI workflow configured and validated locally.
+- [x] Rust executor Cargo project initialized.
+- [x] Executor startup configuration, errors, and structured logs tested.
+- [x] Cargo workspace and Tokio runtime configured.
+- [x] Executor liveness and graceful shutdown verified.
 
 ## Current batch
 
-M0-B5: Engineering validation. Awaiting milestone review.
+M1-B2: Executor daemon lifecycle and health. Complete.
 
 ### M0-B1 assessment findings
 
@@ -81,7 +85,28 @@ M0-B5: Engineering validation. Awaiting milestone review.
 - Documented local setup, migrations, and task endpoints. Added a
   GitHub Actions workflow with a PostgreSQL service for integration tests.
 
+### M1-B1 implementation
+
+- Initialized the Rust 2024 binary package `prprdk-executor` in
+  `services/executor` with a Cargo lockfile. Verified on WSL2 with
+  Rust and Cargo 1.100.1, rustfmt, and Clippy.
+- Added typed log-level configuration, explicit configuration errors,
+  and JSON startup and error events on stderr.
+- Documented executor commands and ownership decisions in the Rust
+  section of `docs/STACK_GUIDE.md`.
+
+### M1-B2 implementation
+
+- Added the repository Cargo workspace and moved the lockfile to its root.
+- The executor runs on Tokio and serves `GET /health` with Axum. Its
+  default bind address is `127.0.0.1:8081` and configuration accepts
+  loopback addresses only.
+- The daemon handles SIGINT and SIGTERM on Unix, stops accepting
+  connections, and allows up to five seconds for them to drain.
+
 ## Test status
+
+### Milestone 0
 
 - `make test` passed 3 unit tests. `make test-integration` passed 10
   integration tests against both a temporary native PostgreSQL 18.6
@@ -93,19 +118,34 @@ M0-B5: Engineering validation. Awaiting milestone review.
   were verified with the temporary rootless engine.
 - `actionlint` passed. The first hosted GitHub Actions run is pending.
 - `git diff --check` passed.
+- Before advancing from `4e11444`, reran the 3 unit tests, Ruff, the uv
+  lock check, Compose configuration validation, and `actionlint`.
+  Confirmed that the accepted commit contains the previously tested
+  migration, persistence tests, and API routes. The PostgreSQL results
+  are from Milestone 0 because the default Docker socket still denies
+  access. GitHub listed no hosted runs for the accepted commit.
+
+### Milestone 1
+
+- `cargo test --workspace --locked` passed 8 unit tests and 5 process
+  tests on WSL2, including live health requests, bind errors, and graceful
+  shutdown on SIGINT and SIGTERM.
+- The locked build, rustfmt check, and Clippy with warnings denied passed.
 
 ## Human approval
 
 The human approved M0-B2 and the local branch replacement, then approved
 completing the remaining defined Milestone 0 batches together.
+The human accepted Milestone 0, approved M1-B1, and authorized completing
+Milestone 1.
 
 ## Next action
 
-Review Milestone 0 and verify the first hosted CI run when a pull request
-is opened. The next milestone is the Rust execution service foundation.
+Review the completed Milestone 1 changes. Milestone 2 covers Temporal
+orchestration.
 
 ## Last implementation handoff
 
-Milestone 0 delivered a local FastAPI service with PostgreSQL-backed
-tasks, migrations, setup documentation, and automated checks on
-`feature/python-foundation`.
+Milestone 1 delivered the independently running, tested executor on
+`feature/rust-executor-foundation`, based on the accepted Milestone 0
+commit `4e11444`.

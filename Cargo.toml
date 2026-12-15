@@ -1,0 +1,3 @@
+[workspace]
+members = ["services/executor"]
+resolver = "3"

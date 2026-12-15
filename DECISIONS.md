@@ -135,6 +135,40 @@ Integration tests apply migrations to an isolated PostgreSQL schema,
 compare the result with the ORM metadata, and retrieve stored records
 through a fresh application instance.
 
+## ADR-011 - Executor bootstrap
+
+Status: Accepted
+
+Decision:
+Keep the initial executor as a Rust 2024 binary package in
+`services/executor`. Parse environment configuration into typed values
+and write structured JSON events to stderr using `tracing`.
+
+Rationale:
+The bootstrap can be built and tested on its own. Typed configuration
+gives the entry point explicit success and failure paths. JSON fields
+give callers stable event names and error kinds to inspect.
+
+Consequence:
+The initial subscriber covers synchronous startup. ADR-012 extends
+that scope to the daemon lifecycle.
+
+## ADR-012 - Executor daemon lifecycle
+
+Status: Accepted
+
+Decision:
+Manage the executor in the repository Cargo workspace and run its
+health server on a single-threaded Tokio runtime. The HTTP liveness
+route is served by Axum on a loopback address. On Unix, SIGINT and
+SIGTERM initiate graceful shutdown with a five-second drain deadline.
+
+Rationale:
+The listener has one owner for the duration of the server, and the
+current-thread runtime keeps structured events within the subscriber's
+scope. The health address and shutdown behavior can be verified by
+starting the binary as an independent process.
+
 ## ADR template
 
 Status:

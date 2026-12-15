@@ -60,7 +60,7 @@ Assessment complete. The human approved proceeding to M0-B2.
 
 ## M0-B2 - Python application foundation
 
-Complete. Awaiting human review.
+Complete and approved.
 
 - [x] M0-004: Configure Python project and dependencies.
 - [x] M0-005: Implement FastAPI application and configuration.
@@ -96,17 +96,39 @@ validation, and missing-task and database-unavailable responses.
 
 ## M0-B5 - Engineering validation
 
-Complete locally. Awaiting milestone review and the first hosted CI run.
+Milestone 0 accepted. First hosted CI run pending.
 
 - [x] M0-013: Establish continuous integration.
 - [x] M0-014: Verify reproducible development commands.
 - [x] M0-015: Review documentation and complete milestone.
 
-STOP: CODE REVIEW TIME. Full milestone review.
+# Milestone 1 - Rust execution service foundation
+
+## M1-B1 - Executor startup foundation
+
+Complete. Awaiting human review.
+
+- [x] M1-001: Inspect the Rust toolchain and initialize the executor Cargo project.
+- [x] M1-002: Implement structured configuration and error handling.
+- [x] M1-003: Implement structured logging and foundational tests.
+
+Verified the locked build, 7 tests, rustfmt, and Clippy. The bootstrap
+exits after validating configuration and logging startup.
+
+## M1-B2 - Daemon lifecycle and health
+
+Complete.
+
+- [x] M1-004: Add the executor to a Cargo workspace and start the Tokio runtime.
+- [x] M1-005: Implement signal handling and bounded graceful shutdown.
+- [x] M1-006: Serve loopback liveness and verify the running daemon with process tests.
+
+Milestone 1 gate verified. The independent executor process served HTTP
+200 and shut down cleanly on SIGINT and SIGTERM. The full workspace
+passed 13 tests, rustfmt, Clippy, and a locked build.
 
 # Future milestones
 
-- [ ] M1: Rust execution service foundation.
 - [ ] M2: Temporal orchestration.
 - [ ] M3: gRPC and sandbox execution.
 - [ ] M4: Kafka and Redis.
