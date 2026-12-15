@@ -70,38 +70,39 @@ Acceptance:
 Verified local startup with Uvicorn and HTTP 200 from `GET /health`.
 `make test` passed 2 tests, and `make lint` passed.
 
-STOP: CODE REVIEW TIME.
-Wait for human approval.
+The human approved proceeding through the remaining Milestone 0 batches.
 
 ## M0-B3 - PostgreSQL foundation
 
-- [ ] M0-007: Configure PostgreSQL in Docker Compose.
-- [ ] M0-008: Implement database connectivity and task model.
-- [ ] M0-009: Create Alembic migration and integration tests.
+Complete.
 
-Acceptance:
-Database starts, migrations run and task records persist.
+- [x] M0-007: Configure PostgreSQL in Docker Compose.
+- [x] M0-008: Implement database connectivity and task model.
+- [x] M0-009: Create Alembic migration and integration tests.
 
-STOP: CODE REVIEW TIME.
+Verified PostgreSQL 18.6 startup, the initial migration, and task persistence
+after recreating the Compose container with the same named volume.
 
 ## M0-B4 - Task API
 
-- [ ] M0-010: Implement POST /api/v1/tasks.
-- [ ] M0-011: Implement GET /api/v1/tasks/{task_id}.
-- [ ] M0-012: Test validation, persistence and error responses.
+Complete.
 
-Acceptance:
-Tasks can be created and retrieved from PostgreSQL.
+- [x] M0-010: Implement POST /api/v1/tasks.
+- [x] M0-011: Implement GET /api/v1/tasks/{task_id}.
+- [x] M0-012: Test validation, persistence and error responses.
 
-STOP: CODE REVIEW TIME.
+Verified creation and retrieval through separate API instances, input
+validation, and missing-task and database-unavailable responses.
 
 ## M0-B5 - Engineering validation
 
-- [ ] M0-013: Establish continuous integration.
-- [ ] M0-014: Verify reproducible development commands.
-- [ ] M0-015: Review documentation and complete milestone.
+Complete locally. Awaiting milestone review and the first hosted CI run.
 
-STOP: Full milestone review.
+- [x] M0-013: Establish continuous integration.
+- [x] M0-014: Verify reproducible development commands.
+- [x] M0-015: Review documentation and complete milestone.
+
+STOP: CODE REVIEW TIME. Full milestone review.
 
 # Future milestones
 

@@ -4,7 +4,7 @@
 
 Milestone 0 - Repository and development foundation.
 
-M0-B2 complete. Awaiting human review before M0-B3.
+M0-B1 through M0-B5 complete locally. Awaiting milestone review.
 
 ## Development environment
 
@@ -25,16 +25,17 @@ M0-B2 complete. Awaiting human review before M0-B3.
 - [x] Git branches verified. `develop` and `feature/python-foundation` are in place locally.
 - [ ] Engineering handbooks populated and verified.
 - [x] WSL2 environment and tool versions inspected.
-- [ ] Docker connectivity verified.
+- [x] Docker Compose verified with an isolated rootless engine in WSL2.
 - [x] Python toolchain configured.
 - [x] Automated test foundation established.
 - [x] FastAPI application startup and health endpoint verified locally.
-- [ ] PostgreSQL connected.
-- [ ] Task API implemented.
+- [x] PostgreSQL connected and migrations verified.
+- [x] Task API implemented and tested.
+- [x] CI workflow configured and validated locally.
 
 ## Current batch
 
-M0-B2: Python application foundation. Awaiting human review.
+M0-B5: Engineering validation. Awaiting milestone review.
 
 ### M0-B1 assessment findings
 
@@ -47,7 +48,8 @@ M0-B2: Python application foundation. Awaiting human review.
   Node.js 26.13.1, and npm 11.20.0. Offline `uv python find 3.12`
   found no Python 3.12 interpreter for proposed ADR-009.
 - The default Docker context received permission denied on
-  `/var/run/docker.sock` during both batches. Engine connectivity is unverified.
+  `/var/run/docker.sock`. The default socket remains inaccessible from
+  the development session.
 - At assessment, `main` matched the cached `origin/main` ref. Local
   branches `Dev`, `Dev-Macintosh`, and `Dev-win` all pointed to that
   same commit. The checkout already had unstaged edits in 10 files.
@@ -70,26 +72,40 @@ M0-B2: Python application foundation. Awaiting human review.
   `GET /health` returns HTTP 200 and `{"status":"ok"}`. The
   `PRPRDK_API_TITLE` environment variable overrides the application title.
 
+### M0-B3 through M0-B5 implementation
+
+- Added a loopback-only PostgreSQL 18.6 service in Compose, a named data
+  volume, and an Alembic migration for the task table.
+- Added task creation and retrieval with request-scoped SQLAlchemy
+  sessions. The API commits task creation before returning HTTP 201.
+- Documented local setup, migrations, and task endpoints. Added a
+  GitHub Actions workflow with a PostgreSQL service for integration tests.
+
 ## Test status
 
-- `make test` passed 2 tests covering the health endpoint and title configuration.
+- `make test` passed 3 unit tests. `make test-integration` passed 10
+  integration tests against both a temporary native PostgreSQL 18.6
+  instance and the Compose service.
 - `make lint` passed Ruff lint and formatting checks.
-- `uv lock --check` passed, and the API wheel built successfully.
-- A live Uvicorn smoke test confirmed HTTP 200 and the expected JSON body.
-- `git check-ignore` confirmed the sample local paths are ignored and the
-  environment template and lockfile remain visible to Git.
+- `uv lock --check` passed. Alembic upgrade and model metadata checks passed.
+- `make api` started Uvicorn and served `GET /health` with HTTP 200.
+- Compose startup, migration, and persistence across container recreation
+  were verified with the temporary rootless engine.
+- `actionlint` passed. The first hosted GitHub Actions run is pending.
 - `git diff --check` passed.
 
 ## Human approval
 
-The human approved M0-B2 and the local branch replacement.
+The human approved M0-B2 and the local branch replacement, then approved
+completing the remaining defined Milestone 0 batches together.
 
 ## Next action
 
-Review M0-B2. M0-B3 covers PostgreSQL, Compose, and the first migration.
-PostgreSQL integration verification requires access to the Docker engine.
+Review Milestone 0 and verify the first hosted CI run when a pull request
+is opened. The next milestone is the Rust execution service foundation.
 
 ## Last implementation handoff
 
-M0-B2 delivered the local Python toolchain, FastAPI application,
-health endpoint, and automated checks on `feature/python-foundation`.
+Milestone 0 delivered a local FastAPI service with PostgreSQL-backed
+tasks, migrations, setup documentation, and automated checks on
+`feature/python-foundation`.

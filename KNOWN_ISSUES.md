@@ -3,17 +3,17 @@
 ## Confirmed defects
 
 No implementation defects recorded yet.
-No application functionality has been validated.
 
 ## Outstanding validation
 
 | ID | Issue | Status |
 |---|---|---|
-| KI-001 | WSL development tooling not verified | Open |
-| KI-002 | Docker connectivity not verified | Open |
-| KI-003 | Python dependency setup not validated | Open |
+| KI-001 | WSL development tooling | Verified |
+| KI-002 | Default Docker socket denies access in WSL. Compose was verified with a temporary rootless engine. | Open |
+| KI-003 | Locked Python dependency setup | Verified |
 | KI-004 | Cross-platform setup not validated | Open |
-| KI-005 | Git branch state not verified | Open |
+| KI-005 | Git branch state | Verified |
+| KI-006 | First hosted CI run pending | Open |
 
 ## Architectural limitations
 

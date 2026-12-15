@@ -47,7 +47,7 @@ Local and cloud deployments are equal product requirements.
 
 | Environment | Status |
 |---|---|
-| Local Docker Compose | Planned |
+| Local Docker Compose | PostgreSQL development service |
 | Local Kubernetes | Planned |
 | AWS | Planned |
 | Azure | Planned |
@@ -73,9 +73,35 @@ Supported environments:
 - Arch Linux.
 - macOS.
 
-Setup instructions will be added during Milestone 0.
+Install Git, Make, uv, Docker, and Docker Compose. Check Docker engine
+access with `docker version` before starting PostgreSQL.
 
-Run `make help` to see currently available repository commands.
+1. From the repository root, run `uv sync --project apps/api --locked`.
+2. If you do not already have a local configuration, copy `.env.example`
+   to `.env`. Set a local `POSTGRES_PASSWORD` and set
+   `PRPRDK_DATABASE_URL` to
+   `postgresql+psycopg://prprdk:<url-encoded-password>@127.0.0.1:5432/prprdk`.
+   Match the username, port, and database in `.env` if you change them.
+   A randomly generated hex password works directly in the URL.
+3. Run `make dev`, then `make migrate`, then `make api`.
+4. Open `http://127.0.0.1:8000/docs` or use the
+   [task API examples](docs/API_DOCUMENTATION.md).
+
+The development database and API listen on loopback. `make stop` stops
+the Compose service and keeps the database volume. PostgreSQL image
+initialization settings apply when the volume is first created.
+
+### Checks
+
+- `make test` runs the unit tests without PostgreSQL.
+- `make lint` checks API and migration linting and formatting.
+- For `make test-integration`, export `PRPRDK_TEST_DATABASE_URL` with a
+  PostgreSQL URL for a test database. The database user needs permission
+  to create schemas. The tests migrate and clean up a temporary schema.
+
+The same migration, API, and test commands work with a locally available
+PostgreSQL server. Export `PRPRDK_DATABASE_URL` for that server and start
+at `make migrate`. Run `make help` for the command list.
 
 ## Documentation
 
@@ -90,6 +116,7 @@ Run `make help` to see currently available repository commands.
 - docs/HUMAN_HANDBOOK.md: human learning guide.
 - docs/AI_ENGINEERING_PLAYBOOK.md: agent engineering guide.
 - docs/STACK_GUIDE.md: PRPRDK technology architecture.
+- docs/API_DOCUMENTATION.md: local health and task API reference.
 
 ## Project philosophy
 

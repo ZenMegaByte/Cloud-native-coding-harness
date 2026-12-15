@@ -1,6 +1,9 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status branches check-env dev stop logs test lint
+.PHONY: help status branches check-env dev stop logs api migrate test test-integration lint
+
+API_RUN = cd apps/api && uv run --locked
+API_ENV = $(if $(wildcard .env),--env-file ../../.env)
 
 help:
 	@echo "PRPRDK development commands"
@@ -11,7 +14,10 @@ help:
 	@echo "make dev        Start configured Compose services"
 	@echo "make stop       Stop configured Compose services"
 	@echo "make logs       View Compose logs"
+	@echo "make api        Run the API on loopback"
+	@echo "make migrate    Apply PostgreSQL migrations"
 	@echo "make test       Run API unit tests"
+	@echo "make test-integration  Run API tests against PostgreSQL"
 	@echo "make lint       Check API lint and formatting"
 
 status:
@@ -32,7 +38,7 @@ check-env:
 
 dev:
 	@test -s compose.yaml || { echo "Compose is not configured yet."; exit 1; }
-	docker compose up -d
+	docker compose up -d --wait --wait-timeout 90
 
 stop:
 	@test -s compose.yaml || { echo "Compose is not configured yet."; exit 1; }
@@ -42,9 +48,19 @@ logs:
 	@test -s compose.yaml || { echo "Compose is not configured yet."; exit 1; }
 	docker compose logs --tail=100 -f
 
+api:
+	$(API_RUN) $(API_ENV) uvicorn prprdk_api.main:app --host 127.0.0.1
+
+migrate:
+	$(API_RUN) $(API_ENV) alembic -c ../../alembic.ini upgrade head
+
 test:
-	cd apps/api && uv run --locked pytest
+	$(API_RUN) pytest -m 'not integration'
+
+test-integration:
+	@test -n "$$PRPRDK_TEST_DATABASE_URL" || { echo "Set PRPRDK_TEST_DATABASE_URL to a test database URL."; exit 1; }
+	$(API_RUN) pytest -m integration
 
 lint:
-	cd apps/api && uv run --locked ruff check .
-	cd apps/api && uv run --locked ruff format --check .
+	$(API_RUN) ruff check . ../../database/migrations
+	$(API_RUN) ruff format --check . ../../database/migrations

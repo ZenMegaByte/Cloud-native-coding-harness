@@ -116,6 +116,25 @@ Validation:
 M0-B2 passed unit tests and lint checks on Python 3.12.16 in WSL2 and
 verified that the health endpoint responds through Uvicorn.
 
+## ADR-010 - Task persistence and migrations
+
+Status: Accepted
+
+Decision:
+Store tasks in PostgreSQL 18. Use SQLAlchemy and psycopg for
+request-scoped sessions and Alembic for schema changes.
+
+Rationale:
+Task creation commits its transaction before returning a response.
+An explicit migration command makes schema changes independent of
+application startup. The health endpoint stays available as a liveness
+check while PostgreSQL is unavailable.
+
+Validation:
+Integration tests apply migrations to an isolated PostgreSQL schema,
+compare the result with the ORM metadata, and retrieve stored records
+through a fresh application instance.
+
 ## ADR template
 
 Status:
