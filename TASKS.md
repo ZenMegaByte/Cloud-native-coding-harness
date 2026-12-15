@@ -1,0 +1,119 @@
+# Engineering Task Backlog
+
+Legend:
+- [ ] Pending
+- [x] Completed
+- [!] Blocked
+- [?] Awaiting human decision
+
+Only implement the currently approved batch.
+
+# Milestone 0 - Foundation
+
+## M0-B1 - Environment and repository assessment
+
+Assessment complete. The human approved proceeding to M0-B2.
+
+- [x] M0-001: Inspect environment.
+  - Identify OS, architecture, CPU, RAM and disk space.
+  - Check Git, Python, uv, Docker, Rust and Node.js.
+  - Report missing tools without installing automatically.
+
+- [x] M0-002: Validate repository.
+  - Inspect Git status and branch.
+  - Verify directory structure.
+  - Validate .gitignore.
+  - Preserve existing human changes.
+  - Identify missing or empty documentation.
+
+- [x] M0-003: Establish implementation conventions.
+  - Propose Python packaging approach.
+  - Define linting, formatting and testing conventions.
+  - Identify exact next implementation files.
+  - Update project status.
+
+### Proposed M0-B2 conventions
+
+- Create one installable FastAPI project in `apps/api` with Hatchling
+  and a `src/prprdk_api` layout. Use uv to select Python 3.12, create
+  the project environment, and lock dependencies. Track `uv.lock` and
+  use locked dependency resolution for repeatable checks.
+- Configure Ruff linting and formatting for Python 3.12 in `pyproject.toml`.
+  Use `ruff check` and `ruff format --check` for validation. Put pytest
+  unit tests under `apps/api/tests`. Use FastAPI's test client to assert
+  the status and JSON body of `GET /health` without external services.
+- Add ignore rules for local env files, virtual environments, caches,
+  and build output before generating them. Keep `.env.example` and the
+  lockfile tracked.
+
+| Action | Path |
+| --- | --- |
+| Add | `apps/api/pyproject.toml` |
+| Add | `apps/api/.python-version` |
+| Generate | `apps/api/uv.lock` |
+| Add | `apps/api/src/prprdk_api/__init__.py` |
+| Add | `apps/api/src/prprdk_api/config.py` |
+| Add | `apps/api/src/prprdk_api/main.py` |
+| Add | `apps/api/tests/test_health.py` |
+| Update | `.gitignore` |
+| Update | `Makefile` for the test and lint targets |
+
+## M0-B2 - Python application foundation
+
+Complete. Awaiting human review.
+
+- [x] M0-004: Configure Python project and dependencies.
+- [x] M0-005: Implement FastAPI application and configuration.
+- [x] M0-006: Implement health endpoint and unit tests.
+
+Acceptance:
+Verified local startup with Uvicorn and HTTP 200 from `GET /health`.
+`make test` passed 2 tests, and `make lint` passed.
+
+STOP: CODE REVIEW TIME.
+Wait for human approval.
+
+## M0-B3 - PostgreSQL foundation
+
+- [ ] M0-007: Configure PostgreSQL in Docker Compose.
+- [ ] M0-008: Implement database connectivity and task model.
+- [ ] M0-009: Create Alembic migration and integration tests.
+
+Acceptance:
+Database starts, migrations run and task records persist.
+
+STOP: CODE REVIEW TIME.
+
+## M0-B4 - Task API
+
+- [ ] M0-010: Implement POST /api/v1/tasks.
+- [ ] M0-011: Implement GET /api/v1/tasks/{task_id}.
+- [ ] M0-012: Test validation, persistence and error responses.
+
+Acceptance:
+Tasks can be created and retrieved from PostgreSQL.
+
+STOP: CODE REVIEW TIME.
+
+## M0-B5 - Engineering validation
+
+- [ ] M0-013: Establish continuous integration.
+- [ ] M0-014: Verify reproducible development commands.
+- [ ] M0-015: Review documentation and complete milestone.
+
+STOP: Full milestone review.
+
+# Future milestones
+
+- [ ] M1: Rust execution service foundation.
+- [ ] M2: Temporal orchestration.
+- [ ] M3: gRPC and sandbox execution.
+- [ ] M4: Kafka and Redis.
+- [ ] M5: AI agent runtime.
+- [ ] M6: Observability.
+- [ ] M7: React control plane.
+- [ ] M8: Kubernetes.
+- [ ] M9: AWS, Azure and GCP.
+- [ ] M10: Benchmarking and release.
+
+Expand future tasks only when their milestones become active.
