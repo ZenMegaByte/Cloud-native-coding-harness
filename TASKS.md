@@ -136,9 +136,18 @@ passed 13 tests, rustfmt, Clippy, and a locked build.
 The local Temporal service ran multiple workflows and retried an activity
 on a replacement worker after the first worker exited abruptly.
 
+# Milestone 3 - gRPC and sandbox execution
+
+- [x] Share versioned Protobuf bindings between the Python client and Rust executor.
+- [x] Run approved commands with bounded output, resource limits, and deadlines.
+- [x] Verify cancellation, teardown, expiry reconciliation, and applied isolation controls.
+
+The Python client streamed output and exit results from the Rust executor on
+a dedicated rootless Docker engine. The local security boundaries and
+verification commands are recorded in the sandbox runbook.
+
 # Future milestones
 
-- [ ] M3: gRPC and sandbox execution.
 - [ ] M4: Kafka and Redis.
 - [ ] M5: AI agent runtime.
 - [ ] M6: Observability.

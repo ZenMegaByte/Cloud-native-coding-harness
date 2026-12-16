@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help status branches check-env dev stop logs api migrate test test-integration lint
-.PHONY: test-orchestration lint-orchestration
+.PHONY: test-orchestration test-sandbox lint-orchestration executor-bindings
 
 API_RUN = cd apps/api && uv run --locked
 API_ENV = $(if $(wildcard .env),--env-file ../../.env)
@@ -22,7 +22,9 @@ help:
 	@echo "make test-integration  Run API tests against PostgreSQL"
 	@echo "make lint       Check API lint and formatting"
 	@echo "make test-orchestration  Run Temporal workflow tests"
+	@echo "make test-sandbox        Run executor tests on a dedicated Docker engine"
 	@echo "make lint-orchestration  Check orchestrator lint and formatting"
+	@echo "make executor-bindings   Regenerate the executor's Python gRPC bindings"
 
 status:
 	git status --short --branch
@@ -70,8 +72,18 @@ lint:
 	$(API_RUN) ruff format --check . ../../database/migrations
 
 test-orchestration:
-	$(ORCHESTRATOR_RUN) pytest services/orchestrator/tests
+	$(ORCHESTRATOR_RUN) pytest services/orchestrator/tests -m 'not sandbox'
+
+test-sandbox:
+	@test "$$PRPRDK_TEST_DOCKER" = 1 || { echo "Set PRPRDK_TEST_DOCKER=1 on a dedicated Docker engine."; exit 1; }
+	cargo build --workspace --locked
+	$(ORCHESTRATOR_RUN) pytest services/orchestrator/tests -m sandbox
 
 lint-orchestration:
 	$(ORCHESTRATOR_RUN) ruff check services/orchestrator
 	$(ORCHESTRATOR_RUN) ruff format --check services/orchestrator
+
+executor-bindings:
+	$(ORCHESTRATOR_RUN) python -m grpc_tools.protoc -I contracts/protobuf \
+		--python_out=services/orchestrator/src --grpc_python_out=services/orchestrator/src \
+		contracts/protobuf/prprdk_executor/v1/executor.proto

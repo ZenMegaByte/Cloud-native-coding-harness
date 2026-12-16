@@ -2,9 +2,9 @@
 
 ## Current milestone
 
-Milestone 2 - Temporal orchestration.
+Milestone 3 - gRPC and sandbox execution.
 
-Milestone 2 complete locally and awaiting review.
+Milestones 2 and 3 complete locally and awaiting review.
 
 ## Development environment
 
@@ -37,10 +37,11 @@ Milestone 2 complete locally and awaiting review.
 - [x] Cargo workspace and Tokio runtime configured.
 - [x] Executor liveness and graceful shutdown verified.
 - [x] Temporal worker pools, deduplication, cancellation, and crash recovery verified.
+- [x] Python-to-Rust gRPC and Docker sandbox resource controls verified.
 
 ## Current batch
 
-Milestone 2: Local orchestration gate complete.
+Milestone 3: Local execution gate complete.
 
 ### M0-B1 assessment findings
 
@@ -105,14 +106,18 @@ Milestone 2: Local orchestration gate complete.
 - The daemon handles SIGINT and SIGTERM on Unix, stops accepting
   connections, and allows up to five seconds for them to drain.
 
-### Milestone 2 implementation
+### Milestones 2 and 3 implementation
 
 - The Python orchestrator runs a Temporal preparation workflow with
   independent workflow and activity queues, bounded worker slots, and
   one workflow ID per task UUID. The CLI can submit, inspect, and cancel a
   workflow.
-- Local startup, tests, and configuration are documented in the
-  orchestration runbook.
+- The Rust executor offers an opt-in token-protected loopback gRPC service.
+  The Python client streams output and receives the command exit result.
+  The Docker backend owns isolation, deadlines, and teardown.
+- The preparation workflow and sandbox command are separate entry points.
+  Local startup, tests, and configuration are documented in the
+  orchestration and sandbox runbooks.
 
 ## Test status
 
@@ -142,13 +147,19 @@ Milestone 2: Local orchestration gate complete.
   shutdown on SIGINT and SIGTERM.
 - The locked build, rustfmt check, and Clippy with warnings denied passed.
 
-### Milestone 2
+### Milestones 2 and 3
 
 - `make test-orchestration` passed 3 tests against a local Temporal
   server, including recovery after an abrupt activity worker exit.
-- Ruff lint and formatting checks passed.
-- A CLI smoke test verified separate Temporal worker processes, workflow
-  submission, and results.
+- `PRPRDK_TEST_DOCKER=1 make test-sandbox` passed 4 tests against a
+  temporary rootless Linux Docker engine with delegated cgroup v2
+  controllers. Tests verified authentication, actual resource limits,
+  streaming, timeout and disconnect cleanup, and expiry reconciliation.
+- Rust passed 13 tests, the locked build, formatting, and Clippy with
+  warnings denied. The 3 existing API unit tests and both Python lint
+  targets passed.
+- CLI smoke tests verified separate Temporal worker processes, workflow
+  submission and results, sandbox stdout, and sandbox timeout exit 124.
 
 ## Human approval
 
@@ -160,10 +171,12 @@ The human approved completing Milestones 2 and 3 together.
 
 ## Next action
 
-Review the completed orchestration changes. Milestone 3 covers gRPC and
-sandbox execution.
+Review the completed orchestration and sandbox changes. Milestone 4
+covers Kafka and Redis.
 
 ## Last implementation handoff
 
-Milestone 2 delivered tested local orchestration on
-`feature/temporal-orchestration`, based on Milestone 1 commit `e57c623`.
+Milestone 2 is on `feature/temporal-orchestration`, based on
+Milestone 1 commit `e57c623`. Milestone 3 is on
+`feature/sandbox-execution` and builds on the Temporal branch's
+Python package.

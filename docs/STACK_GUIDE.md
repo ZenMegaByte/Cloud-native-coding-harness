@@ -47,6 +47,11 @@ the failure and select an exit status. The scoped `tracing` subscriber
 covers startup and the single-threaded runtime. The listener is moved
 into the server future, which owns it for the lifetime of the daemon.
 
+The opt-in execution endpoint wraps each approved command in a
+resource-limited Docker container. Python consumes stdout, stderr, and
+exit events through the versioned gRPC contract. See the
+[sandbox runbook](runbooks/sandbox.md).
+
 ## Python orchestration
 
 The Python 3.12 orchestrator under `services/orchestrator` uses a

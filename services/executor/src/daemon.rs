@@ -1,9 +1,13 @@
 use std::{future::IntoFuture, io, time::Duration};
 
 use axum::{Router, http::header, routing::get};
-use tokio::{net::TcpListener, runtime::Builder, sync::oneshot, time::timeout};
+use tokio::{net::TcpListener, runtime::Builder, sync::watch, time::timeout};
 
-use crate::{SERVICE, config::Config};
+use crate::{
+    SERVICE,
+    config::Config,
+    execution::{ExecutionServer, ExecutionSettings},
+};
 
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
@@ -36,6 +40,21 @@ async fn serve(config: Config) -> Result<(), DaemonError> {
     let health_addr = listener
         .local_addr()
         .map_err(|error| DaemonError::new("read_health_address", error))?;
+    let execution = match ExecutionSettings::from_env()
+        .map_err(|error| DaemonError::new("configure_execution", error))?
+    {
+        Some(settings) => Some(
+            ExecutionServer::bind(settings)
+                .await
+                .map_err(|error| DaemonError::new("initialize_execution", error))?,
+        ),
+        None => None,
+    };
+    let grace = if execution.is_some() {
+        Duration::from_secs(15)
+    } else {
+        SHUTDOWN_GRACE
+    };
     let router = Router::new().route(
         "/health",
         get(|| async {
@@ -54,12 +73,30 @@ async fn serve(config: Config) -> Result<(), DaemonError> {
         "Executor health listener ready"
     );
 
-    let (shutdown_tx, shutdown_rx) = oneshot::channel();
-    let server = axum::serve(listener, router)
-        .with_graceful_shutdown(async {
-            let _ = shutdown_rx.await;
-        })
-        .into_future();
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    let mut http_shutdown = shutdown_rx.clone();
+    let server = async {
+        let health = async {
+            axum::serve(listener, router)
+                .with_graceful_shutdown(async move {
+                    let _ = http_shutdown.wait_for(|stopped| *stopped).await;
+                })
+                .into_future()
+                .await
+                .map_err(|error| DaemonError::new("serve_health", error))
+        };
+        let grpc = async {
+            if let Some(execution) = execution {
+                execution
+                    .serve(shutdown_rx)
+                    .await
+                    .map_err(|error| DaemonError::new("serve_execution", error))?;
+            }
+            Ok(())
+        };
+        tokio::try_join!(health, grpc)?;
+        Ok(())
+    };
     tokio::pin!(server);
 
     let result = tokio::select! {
@@ -71,15 +108,15 @@ async fn serve(config: Config) -> Result<(), DaemonError> {
                 signal,
                 "Executor received a shutdown signal"
             );
-            let _ = shutdown_tx.send(());
-            timeout(SHUTDOWN_GRACE, &mut server)
+            let _ = shutdown_tx.send(true);
+            timeout(grace, &mut server)
                 .await
                 .map_err(|error| {
                     DaemonError::new("drain_connections", io::Error::new(io::ErrorKind::TimedOut, error))
                 })?
         }
     };
-    result.map_err(|error| DaemonError::new("serve_health", error))?;
+    result?;
     tracing::info!(
         event = "executor.shutdown_complete",
         service = SERVICE,

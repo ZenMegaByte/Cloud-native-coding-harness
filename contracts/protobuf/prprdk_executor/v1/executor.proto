@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package prprdk.executor.v1;
+
+service Executor {
+  rpc Execute(ExecuteRequest) returns (stream ExecuteEvent);
+}
+
+message ExecuteRequest {
+  // The first element names an approved executable. Remaining elements are arguments.
+  repeated string argv = 1;
+  // Zero selects the server default.
+  uint32 timeout_seconds = 2;
+}
+
+message ExecuteEvent {
+  oneof event {
+    bytes stdout = 1;
+    bytes stderr = 2;
+    ExecutionExit exit = 3;
+  }
+}
+
+message ExecutionExit {
+  int32 code = 1;
+  bool timed_out = 2;
+}

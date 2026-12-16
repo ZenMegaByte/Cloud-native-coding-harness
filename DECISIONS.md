@@ -184,6 +184,26 @@ Temporal can resume work when an activity worker crashes. The workflow
 identifier and reuse policy deduplicate submission while Temporal
 retains the execution history. PostgreSQL continues to own task records.
 
+## ADR-014 - Local execution contract and isolation
+
+Status: Accepted
+
+Decision:
+Use a shared versioned Protobuf contract for Python-to-Rust execution.
+Serve it on a token-protected loopback gRPC listener. Run only approved
+executables in disposable Docker containers with fixed resource limits.
+
+Rationale:
+Python can request execution and stream results while Rust owns
+container creation, timeouts, and cleanup. Labels and deadlines let the
+executor reconcile expired containers without touching unrelated Docker
+resources. Loopback and Docker controls suit the local development gate.
+
+Consequence:
+Shared-kernel isolation limits this backend to controlled workloads.
+The preparation workflow and the direct sandbox client are independently
+invoked in this milestone.
+
 ## ADR template
 
 Status:

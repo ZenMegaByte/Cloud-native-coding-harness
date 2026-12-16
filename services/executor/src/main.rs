@@ -1,5 +1,6 @@
 mod config;
 mod daemon;
+mod execution;
 mod telemetry;
 
 use std::process::ExitCode;

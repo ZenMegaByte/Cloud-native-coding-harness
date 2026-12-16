@@ -16,6 +16,7 @@ fn executor() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_prprdk-executor"));
     command
         .env_remove(LOG_LEVEL_ENV)
+        .env_remove("PRPRDK_EXECUTOR_GRPC_ADDR")
         .env(HEALTH_ADDR_ENV, "127.0.0.1:0")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
