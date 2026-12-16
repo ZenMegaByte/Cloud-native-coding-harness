@@ -46,3 +46,11 @@ address. Configuration errors use `Result` so the entry point can log
 the failure and select an exit status. The scoped `tracing` subscriber
 covers startup and the single-threaded runtime. The listener is moved
 into the server future, which owns it for the lifetime of the daemon.
+
+## Python orchestration
+
+The Python 3.12 orchestrator under `services/orchestrator` uses a
+separate uv lockfile. Temporal owns durable workflow history and queues.
+Workflow and activity workers scale independently, and a stable workflow
+identifier associates preparation with an existing task UUID. See the
+[orchestration runbook](runbooks/orchestration.md).

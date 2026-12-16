@@ -2,9 +2,9 @@
 
 ## Current milestone
 
-Milestone 1 - Rust execution service foundation.
+Milestone 2 - Temporal orchestration.
 
-M1-B1 and M1-B2 complete. The Milestone 1 service gate is verified.
+Milestone 2 complete locally and awaiting review.
 
 ## Development environment
 
@@ -36,10 +36,11 @@ M1-B1 and M1-B2 complete. The Milestone 1 service gate is verified.
 - [x] Executor startup configuration, errors, and structured logs tested.
 - [x] Cargo workspace and Tokio runtime configured.
 - [x] Executor liveness and graceful shutdown verified.
+- [x] Temporal worker pools, deduplication, cancellation, and crash recovery verified.
 
 ## Current batch
 
-M1-B2: Executor daemon lifecycle and health. Complete.
+Milestone 2: Local orchestration gate complete.
 
 ### M0-B1 assessment findings
 
@@ -104,6 +105,15 @@ M1-B2: Executor daemon lifecycle and health. Complete.
 - The daemon handles SIGINT and SIGTERM on Unix, stops accepting
   connections, and allows up to five seconds for them to drain.
 
+### Milestone 2 implementation
+
+- The Python orchestrator runs a Temporal preparation workflow with
+  independent workflow and activity queues, bounded worker slots, and
+  one workflow ID per task UUID. The CLI can submit, inspect, and cancel a
+  workflow.
+- Local startup, tests, and configuration are documented in the
+  orchestration runbook.
+
 ## Test status
 
 ### Milestone 0
@@ -132,20 +142,28 @@ M1-B2: Executor daemon lifecycle and health. Complete.
   shutdown on SIGINT and SIGTERM.
 - The locked build, rustfmt check, and Clippy with warnings denied passed.
 
+### Milestone 2
+
+- `make test-orchestration` passed 3 tests against a local Temporal
+  server, including recovery after an abrupt activity worker exit.
+- Ruff lint and formatting checks passed.
+- A CLI smoke test verified separate Temporal worker processes, workflow
+  submission, and results.
+
 ## Human approval
 
 The human approved M0-B2 and the local branch replacement, then approved
 completing the remaining defined Milestone 0 batches together.
 The human accepted Milestone 0, approved M1-B1, and authorized completing
 Milestone 1.
+The human approved completing Milestones 2 and 3 together.
 
 ## Next action
 
-Review the completed Milestone 1 changes. Milestone 2 covers Temporal
-orchestration.
+Review the completed orchestration changes. Milestone 3 covers gRPC and
+sandbox execution.
 
 ## Last implementation handoff
 
-Milestone 1 delivered the independently running, tested executor on
-`feature/rust-executor-foundation`, based on the accepted Milestone 0
-commit `4e11444`.
+Milestone 2 delivered tested local orchestration on
+`feature/temporal-orchestration`, based on Milestone 1 commit `e57c623`.

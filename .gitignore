@@ -16,3 +16,4 @@ dist/
 # Node.js and Rust
 node_modules/
 target/
+/.temporal/

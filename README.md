@@ -105,6 +105,7 @@ at `make migrate`. Run `make help` for the command list.
 
 ## Documentation
 
+- [Local Temporal workflows and workers](docs/runbooks/orchestration.md)
 - AGENTS.md: concise AI implementation instructions.
 - PROJECT_STATUS.md: current implementation status.
 - ROADMAP.md: development milestones.

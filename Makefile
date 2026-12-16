@@ -1,9 +1,11 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help status branches check-env dev stop logs api migrate test test-integration lint
+.PHONY: test-orchestration lint-orchestration
 
 API_RUN = cd apps/api && uv run --locked
 API_ENV = $(if $(wildcard .env),--env-file ../../.env)
+ORCHESTRATOR_RUN = uv run --project services/orchestrator --locked
 
 help:
 	@echo "PRPRDK development commands"
@@ -19,6 +21,8 @@ help:
 	@echo "make test       Run API unit tests"
 	@echo "make test-integration  Run API tests against PostgreSQL"
 	@echo "make lint       Check API lint and formatting"
+	@echo "make test-orchestration  Run Temporal workflow tests"
+	@echo "make lint-orchestration  Check orchestrator lint and formatting"
 
 status:
 	git status --short --branch
@@ -64,3 +68,10 @@ test-integration:
 lint:
 	$(API_RUN) ruff check . ../../database/migrations
 	$(API_RUN) ruff format --check . ../../database/migrations
+
+test-orchestration:
+	$(ORCHESTRATOR_RUN) pytest services/orchestrator/tests
+
+lint-orchestration:
+	$(ORCHESTRATOR_RUN) ruff check services/orchestrator
+	$(ORCHESTRATOR_RUN) ruff format --check services/orchestrator

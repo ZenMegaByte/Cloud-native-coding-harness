@@ -127,9 +127,17 @@ Milestone 1 gate verified. The independent executor process served HTTP
 200 and shut down cleanly on SIGINT and SIGTERM. The full workspace
 passed 13 tests, rustfmt, Clippy, and a locked build.
 
+# Milestone 2 - Temporal orchestration
+
+- [x] Define and run the durable task preparation workflow and activity.
+- [x] Add independently scalable queues, per-worker slots, and idempotent submission.
+- [x] Verify concurrency, cancellation, and activity recovery after a worker crash.
+
+The local Temporal service ran multiple workflows and retried an activity
+on a replacement worker after the first worker exited abruptly.
+
 # Future milestones
 
-- [ ] M2: Temporal orchestration.
 - [ ] M3: gRPC and sandbox execution.
 - [ ] M4: Kafka and Redis.
 - [ ] M5: AI agent runtime.

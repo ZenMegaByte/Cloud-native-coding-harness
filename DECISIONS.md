@@ -169,6 +169,21 @@ current-thread runtime keeps structured events within the subscriber's
 scope. The health address and shutdown behavior can be verified by
 starting the binary as an independent process.
 
+## ADR-013 - Durable preparation workflows
+
+Status: Accepted
+
+Decision:
+Use Temporal for workflow history and scheduling. Submit one preparation
+workflow per task UUID, with separate workflow and activity queues.
+Bound concurrent tasks per worker and retry the side-effect-free
+preparation activity.
+
+Rationale:
+Temporal can resume work when an activity worker crashes. The workflow
+identifier and reuse policy deduplicate submission while Temporal
+retains the execution history. PostgreSQL continues to own task records.
+
 ## ADR template
 
 Status:
