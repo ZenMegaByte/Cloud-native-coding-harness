@@ -146,9 +146,32 @@ The Python client streamed output and exit results from the Rust executor on
 a dedicated rootless Docker engine. The local security boundaries and
 verification commands are recorded in the sandbox runbook.
 
+# Milestone 4 - Event architecture
+
+## M4-B1 - Task-created event contract and transactional outbox
+
+- [x] Define the versioned event contract and its serialization tests.
+- [x] Add an additive migration and write the task and event in one transaction.
+- [x] Verify the migration and atomic writes against PostgreSQL.
+
+Verified upgrade over existing task data and atomic commit and rollback
+against PostgreSQL 18.6. Awaiting human review.
+
+STOP: CODE REVIEW TIME.
+
+## M4-B2 - Kafka relay and consumer
+
+- [ ] Publish committed outbox rows and record broker acknowledgements.
+- [ ] Deduplicate redeliveries by event UUID and verify consumer recovery.
+- [ ] Measure consumer lag in the local event pipeline.
+
+## M4-B3 - Redis caching and rate limiting
+
+- [ ] Add Redis-backed caching and rate limits for specified API operations.
+- [ ] Verify expiry, recovery, and end-to-end event delivery.
+
 # Future milestones
 
-- [ ] M4: Kafka and Redis.
 - [ ] M5: AI agent runtime.
 - [ ] M6: Observability.
 - [ ] M7: React control plane.

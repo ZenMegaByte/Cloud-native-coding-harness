@@ -204,6 +204,26 @@ Shared-kernel isolation limits this backend to controlled workloads.
 The preparation workflow and the direct sandbox client are independently
 invoked in this milestone.
 
+## ADR-015 - Task creation event outbox
+
+Status: Accepted
+
+Decision:
+Write a versioned task creation event to a PostgreSQL outbox in the
+same transaction as the task. Use the task UUID as the future Kafka
+record key and the event UUID as the identity for deduplication.
+
+Rationale:
+A task and its event become durable together. A relay can retry
+publication using the original event identity. The event carries only
+the task UUID, creation time, initial status, and envelope metadata.
+Task contents stay in PostgreSQL.
+
+Consequence:
+The write path requires the additive outbox migration. The outbox
+starts recording events with tasks created after the upgrade. A
+subsequent batch will publish pending rows and handle duplicate delivery.
+
 ## ADR template
 
 Status:

@@ -22,6 +22,9 @@ The response includes the UUID, title, description, status `pending`,
 and creation timestamp. Use the returned UUID with
 `GET /api/v1/tasks/{task_id}` to retrieve the record.
 
+Task creation also records a durable event in the same PostgreSQL
+transaction. See the [event architecture](ARCHITECTURE.md#event-architecture).
+
 Titles are trimmed and must contain 1–200 characters. Descriptions can
 be null and are limited to 5,000 characters. Invalid request bodies and
 malformed UUIDs return HTTP 422. Task routes return HTTP 503 when the

@@ -1,3 +1,4 @@
+import json
 import os
 from collections.abc import Iterator
 from datetime import datetime
@@ -8,12 +9,16 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select, text
 from sqlalchemy.engine import URL, make_url
+from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from prprdk_api.config import Settings
 from prprdk_api.database import create_database_engine
+from prprdk_api.events import TaskCreatedV1
 from prprdk_api.main import create_app
+from prprdk_api.models import OutboxEvent, Task
 
 pytestmark = pytest.mark.integration
 
@@ -86,6 +91,74 @@ def test_omitted_description_is_null(client: TestClient) -> None:
 
     assert response.status_code == 201
     assert response.json()["description"] is None
+
+
+def test_task_creation_commits_one_pending_outbox_event(
+    client: TestClient, migrated_url: URL
+) -> None:
+    response = client.post(
+        "/api/v1/tasks",
+        json={"title": "Private task title", "description": "Private task description"},
+    )
+    assert response.status_code == 201
+    created = response.json()
+    task_id = UUID(created["id"])
+
+    engine = create_database_engine(migrated_url)
+    try:
+        with Session(engine) as session:
+            row = session.scalars(
+                select(OutboxEvent).where(OutboxEvent.task_id == task_id)
+            ).one()
+            event = TaskCreatedV1.model_validate_json(json.dumps(row.payload))
+            assert row.published_at is None
+            assert event.event_id == row.event_id
+            assert event.task_id == task_id
+            assert (
+                event.occurred_at
+                == row.occurred_at
+                == datetime.fromisoformat(created["created_at"])
+            )
+            assert event.status == created["status"]
+            assert "title" not in row.payload and "description" not in row.payload
+    finally:
+        engine.dispose()
+
+
+def test_failed_outbox_insert_rolls_back_the_task(migrated_url: URL) -> None:
+    engine = create_database_engine(migrated_url)
+    count_events = select(func.count()).select_from(OutboxEvent)
+    title = f"Task whose event fails {uuid4()}"
+    try:
+        with engine.begin() as connection:
+            existing_events = connection.scalar(count_events)
+            connection.execute(
+                text(
+                    "ALTER TABLE outbox_events ADD CONSTRAINT reject_test_event CHECK (false) NOT VALID"
+                )
+            )
+        try:
+            settings = Settings(
+                database_url=migrated_url.render_as_string(hide_password=False)
+            )
+            with TestClient(
+                create_app(settings), raise_server_exceptions=False
+            ) as client:
+                response = client.post("/api/v1/tasks", json={"title": title})
+
+            assert response.status_code == 500
+            with Session(engine) as session:
+                assert (
+                    session.scalar(select(Task.id).where(Task.title == title)) is None
+                )
+                assert session.scalar(count_events) == existing_events
+        finally:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("ALTER TABLE outbox_events DROP CONSTRAINT reject_test_event")
+                )
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.parametrize(

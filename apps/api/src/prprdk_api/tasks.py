@@ -1,13 +1,14 @@
 from datetime import datetime
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from sqlalchemy.orm import Session
 
 from prprdk_api.database import get_session
-from prprdk_api.models import Task
+from prprdk_api.events import TaskCreatedV1
+from prprdk_api.models import OutboxEvent, Task
 
 router = APIRouter(prefix="/api/v1/tasks", tags=["tasks"])
 TaskSession = Annotated[Session, Depends(get_session, scope="function")]
@@ -45,6 +46,22 @@ def create_task(payload: TaskCreate, session: TaskSession) -> TaskResponse:
     session.add(task)
     session.flush()
     response = TaskResponse.model_validate(task)
+    event = TaskCreatedV1(
+        event_id=uuid4(),
+        event_type="task.created",
+        schema_version=1,
+        occurred_at=task.created_at,
+        task_id=task.id,
+        status="pending",
+    )
+    session.add(
+        OutboxEvent(
+            event_id=event.event_id,
+            task_id=event.task_id,
+            occurred_at=event.occurred_at,
+            payload=event.model_dump(mode="json"),
+        )
+    )
     session.commit()
     return response
 

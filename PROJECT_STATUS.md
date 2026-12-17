@@ -2,9 +2,10 @@
 
 ## Current milestone
 
-Milestone 3 - gRPC and sandbox execution.
+Milestone 4 - Event architecture.
 
-Milestones 2 and 3 complete locally and awaiting review.
+Milestones 2 and 3 are human-reviewed. M4-B1 is complete locally and
+awaiting human review.
 
 ## Development environment
 
@@ -38,10 +39,11 @@ Milestones 2 and 3 complete locally and awaiting review.
 - [x] Executor liveness and graceful shutdown verified.
 - [x] Temporal worker pools, deduplication, cancellation, and crash recovery verified.
 - [x] Python-to-Rust gRPC and Docker sandbox resource controls verified.
+- [x] Versioned task-created contract and transactional outbox verified.
 
 ## Current batch
 
-Milestone 3: Local execution gate complete.
+M4-B1 - Task-created event contract and transactional outbox.
 
 ### M0-B1 assessment findings
 
@@ -119,6 +121,15 @@ Milestone 3: Local execution gate complete.
   Local startup, tests, and configuration are documented in the
   orchestration and sandbox runbooks.
 
+### M4-B1 implementation
+
+- Task creation commits one pending `task.created` event with the task
+  in PostgreSQL. The event carries identifiers, a timestamp, and initial
+  status. Titles and descriptions stay in the task record.
+- Alembic revision `20261216_0002` adds the outbox and a partial index
+  for pending events. The event architecture guide records the contract,
+  migration command, and the relay's retry and deduplication model.
+
 ## Test status
 
 ### Milestone 0
@@ -161,22 +172,29 @@ Milestone 3: Local execution gate complete.
 - CLI smoke tests verified separate Temporal worker processes, workflow
   submission and results, sandbox stdout, and sandbox timeout exit 124.
 
+### Milestone 4
+
+- `make test` passed 10 API unit tests and `make lint` passed.
+- `make test-integration` passed 12 tests on a temporary PostgreSQL 18.6
+  instance, including event persistence and rollback on outbox failure.
+- Upgraded from `20261215_0001` with an existing task. The task remained
+  readable, the new outbox started empty, and `alembic check` passed.
+
 ## Human approval
 
 The human approved M0-B2 and the local branch replacement, then approved
 completing the remaining defined Milestone 0 batches together.
 The human accepted Milestone 0, approved M1-B1, and authorized completing
 Milestone 1.
-The human approved completing Milestones 2 and 3 together.
+The human reviewed and accepted Milestones 2 and 3 and authorized
+starting Milestone 4.
 
 ## Next action
 
-Review the completed orchestration and sandbox changes. Milestone 4
-covers Kafka and Redis.
+Review M4-B1. M4-B2 will add the Kafka relay and a consumer that can
+recover from duplicate delivery.
 
 ## Last implementation handoff
 
-Milestone 2 is on `feature/temporal-orchestration`, based on
-Milestone 1 commit `e57c623`. Milestone 3 is on
-`feature/sandbox-execution` and builds on the Temporal branch's
-Python package.
+M4-B1 is on `feature/event-architecture`, based on reviewed M3 commit
+`36ddce1`. Apply `make migrate` before running the updated task API.
