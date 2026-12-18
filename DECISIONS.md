@@ -224,6 +224,22 @@ The write path requires the additive outbox migration. The outbox
 starts recording events with tasks created after the upgrade. A
 subsequent batch will publish pending rows and handle duplicate delivery.
 
+## ADR-016 - Bounded local patch generation
+
+Status: Accepted
+
+Decision:
+Read a pinned Git snapshot through an explicit file allowlist. Give the
+editor complete committed text for those files and validate its proposed
+replacements. Run declarative checks and ask a separate reviewer to
+inspect the candidate patch. Bound model calls, retries, bytes, and time.
+
+Rationale:
+Structured edits give the runtime a narrow write policy and let operators
+inspect and apply the resulting patch. The scripted and loopback Ollama
+providers share the same contract. The check engine uses data and syntax
+validation, which suits the initial local evaluation.
+
 ## ADR template
 
 Status:

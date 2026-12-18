@@ -170,9 +170,20 @@ STOP: CODE REVIEW TIME.
 - [ ] Add Redis-backed caching and rate limits for specified API operations.
 - [ ] Verify expiry, recovery, and end-to-end event delivery.
 
+# Milestone 5 - Local agent runtime
+
+- [x] Add scripted and loopback Ollama providers behind a structured interface.
+- [x] Inspect committed allowlisted files, validate edits, and bound model calls and time.
+- [x] Check candidates, coordinate editor and reviewer roles, and deliver Git patches.
+- [x] Evaluate repair, review, path controls, budgets, and patch application.
+
+The local gate uses declarative checks and committed text. The Ollama
+client was verified against a loopback HTTP fixture.
+
+STOP: CODE REVIEW TIME.
+
 # Future milestones
 
-- [ ] M5: AI agent runtime.
 - [ ] M6: Observability.
 - [ ] M7: React control plane.
 - [ ] M8: Kubernetes.

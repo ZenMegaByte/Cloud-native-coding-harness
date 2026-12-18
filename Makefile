@@ -2,10 +2,12 @@
 
 .PHONY: help status branches check-env dev stop logs api migrate test test-integration lint
 .PHONY: test-orchestration test-sandbox lint-orchestration executor-bindings
+.PHONY: test-agent lint-agent
 
 API_RUN = cd apps/api && uv run --locked
 API_ENV = $(if $(wildcard .env),--env-file ../../.env)
 ORCHESTRATOR_RUN = uv run --project services/orchestrator --locked
+AGENT_RUN = uv run --project packages/python/agent_runtime --locked
 
 help:
 	@echo "PRPRDK development commands"
@@ -25,6 +27,8 @@ help:
 	@echo "make test-sandbox        Run executor tests on a dedicated Docker engine"
 	@echo "make lint-orchestration  Check orchestrator lint and formatting"
 	@echo "make executor-bindings   Regenerate the executor's Python gRPC bindings"
+	@echo "make test-agent          Run the local agent evaluation tests"
+	@echo "make lint-agent          Check agent lint and formatting"
 
 status:
 	git status --short --branch
@@ -87,3 +91,10 @@ executor-bindings:
 	$(ORCHESTRATOR_RUN) python -m grpc_tools.protoc -I contracts/protobuf \
 		--python_out=services/orchestrator/src --grpc_python_out=services/orchestrator/src \
 		contracts/protobuf/prprdk_executor/v1/executor.proto
+
+test-agent:
+	$(AGENT_RUN) pytest packages/python/agent_runtime/tests
+
+lint-agent:
+	$(AGENT_RUN) ruff check packages/python/agent_runtime
+	$(AGENT_RUN) ruff format --check packages/python/agent_runtime

@@ -2,10 +2,9 @@
 
 ## Current milestone
 
-Milestone 4 - Event architecture.
+Milestone 5 - Local agent runtime.
 
-Milestones 2 and 3 are human-reviewed. M4-B1 is complete locally and
-awaiting human review.
+Milestone 5 is verified locally and awaiting review.
 
 ## Development environment
 
@@ -40,10 +39,11 @@ awaiting human review.
 - [x] Temporal worker pools, deduplication, cancellation, and crash recovery verified.
 - [x] Python-to-Rust gRPC and Docker sandbox resource controls verified.
 - [x] Versioned task-created contract and transactional outbox verified.
+- [x] Bounded patch generation and editor-reviewer repair verified.
 
 ## Current batch
 
-M4-B1 - Task-created event contract and transactional outbox.
+Milestone 5 - Local agent runtime.
 
 ### M0-B1 assessment findings
 
@@ -130,6 +130,13 @@ M4-B1 - Task-created event contract and transactional outbox.
   for pending events. The event architecture guide records the contract,
   migration command, and the relay's retry and deduplication model.
 
+### Milestone 5 implementation
+
+- The local agent reads a pinned Git snapshot and restricts edits to an
+  explicit file allowlist. Scripted or local Ollama responses drive the
+  editor and reviewer roles. Declarative checks and run budgets govern
+  patch delivery.
+
 ## Test status
 
 ### Milestone 0
@@ -180,6 +187,12 @@ M4-B1 - Task-created event contract and transactional outbox.
 - Upgraded from `20261215_0001` with an existing task. The task remained
   readable, the new outbox started empty, and `alembic check` passed.
 
+### Milestone 5
+
+- `make test-agent` passed 7 tests covering Git patches, repair, path
+  admission, budgets, and the Ollama HTTP adapter.
+- `make lint-agent` and the agent runtime lockfile check passed.
+
 ## Human approval
 
 The human approved M0-B2 and the local branch replacement, then approved
@@ -188,13 +201,15 @@ The human accepted Milestone 0, approved M1-B1, and authorized completing
 Milestone 1.
 The human reviewed and accepted Milestones 2 and 3 and authorized
 starting Milestone 4.
+The human authorized moving to Milestones 5 and 6 on the M4-B1 baseline.
 
 ## Next action
 
-Review M4-B1. M4-B2 will add the Kafka relay and a consumer that can
-recover from duplicate delivery.
+Review the local agent runtime. Milestone 6 adds observability.
+The Kafka relay, consumer recovery, and Redis work remain open in M4.
 
 ## Last implementation handoff
 
-M4-B1 is on `feature/event-architecture`, based on reviewed M3 commit
-`36ddce1`. Apply `make migrate` before running the updated task API.
+Milestone 5 is on `feature/agent-runtime`, based on M4-B1 commit
+`5b2d1e8`. See [the agent runbook](docs/runbooks/agent-runtime.md)
+for local commands and verification steps.
