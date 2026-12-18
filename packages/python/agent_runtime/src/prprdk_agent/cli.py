@@ -5,6 +5,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from prprdk_telemetry import open_telemetry
 from pydantic import ValidationError
 
 from prprdk_agent.contracts import MAX_MODEL_BYTES, Budget, Task
@@ -46,7 +47,10 @@ def main() -> int:
             if arguments.mock is not None
             else OllamaProvider(arguments.ollama_url, arguments.ollama_model)
         )
-        result = asyncio.run(AgentRuntime(model).run(arguments.repo, task, budget))
+        with open_telemetry("prprdk-agent") as telemetry:
+            result = asyncio.run(
+                AgentRuntime(model, telemetry).run(arguments.repo, task, budget)
+            )
     except ValidationError:
         print("agent: task, budget, or mock script failed validation", file=sys.stderr)
         return 2

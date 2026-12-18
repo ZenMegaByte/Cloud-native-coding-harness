@@ -7,6 +7,12 @@ from pathlib import Path
 from threading import Thread
 
 import pytest
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from prprdk_telemetry import Telemetry
 from pydantic import ValidationError
 
 from prprdk_agent.contracts import Budget, Task
@@ -182,6 +188,53 @@ def test_forbids_private_paths_and_tracked_symlinks(repository: Path) -> None:
     result = run(repository, task, scripted())
     assert (result.outcome, result.calls, result.patch) == ("failed", 0, "")
     assert "regular files" in result.message
+
+
+def test_run_trace_and_metrics_exclude_task_content(repository: Path) -> None:
+    task = python_task().model_copy(update={"instruction": "PRIVATE-TASK-CONTENT"})
+    trace_exporter = InMemorySpanExporter()
+    traces = TracerProvider()
+    traces.add_span_processor(SimpleSpanProcessor(trace_exporter))
+    reader = InMemoryMetricReader()
+    meters = MeterProvider(metric_readers=[reader])
+    try:
+        telemetry = Telemetry(traces.get_tracer("test"), meters.get_meter("test"))
+        model = scripted(edit("service.py", "RETRIES = 3\n"), review())
+        result = asyncio.run(
+            AgentRuntime(model, telemetry).run(repository, task, Budget())
+        )
+        spans = trace_exporter.get_finished_spans()
+        assert {span.name for span in spans} == {
+            "agent.run",
+            "agent.repository.read",
+            "agent.provider.complete",
+            "agent.checks",
+        }
+        assert {f"{span.context.trace_id:032x}" for span in spans} == {result.trace_id}
+        assert all("PRIVATE-TASK-CONTENT" not in span.to_json() for span in spans)
+        assert all("RETRIES" not in span.to_json() for span in spans)
+        metrics = reader.get_metrics_data()
+        assert metrics is not None
+        values = {
+            metric.name: sum(point.value for point in metric.data.data_points)
+            for resource in metrics.resource_metrics
+            for scope in resource.scope_metrics
+            for metric in scope.metrics
+            if metric.name
+            in {
+                "prprdk.agent.runs",
+                "prprdk.agent.provider.calls",
+                "prprdk.agent.provider.cost_usd",
+            }
+        }
+        assert values == {
+            "prprdk.agent.runs": 1,
+            "prprdk.agent.provider.calls": 2,
+            "prprdk.agent.provider.cost_usd": 0,
+        }
+    finally:
+        meters.shutdown()
+        traces.shutdown()
 
 
 def test_provider_rejects_non_loopback_targets() -> None:

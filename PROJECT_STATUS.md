@@ -2,9 +2,9 @@
 
 ## Current milestone
 
-Milestone 5 - Local agent runtime.
+Milestone 6 - Local observability.
 
-Milestone 5 is verified locally and awaiting review.
+Milestones 5 and 6 are verified locally and awaiting review.
 
 ## Development environment
 
@@ -40,10 +40,11 @@ Milestone 5 is verified locally and awaiting review.
 - [x] Python-to-Rust gRPC and Docker sandbox resource controls verified.
 - [x] Versioned task-created contract and transactional outbox verified.
 - [x] Bounded patch generation and editor-reviewer repair verified.
+- [x] Distributed Temporal traces and the local observability stack verified.
 
 ## Current batch
 
-Milestone 5 - Local agent runtime.
+Milestones 5 and 6 - Local agent runtime and observability.
 
 ### M0-B1 assessment findings
 
@@ -130,12 +131,16 @@ Milestone 5 - Local agent runtime.
   for pending events. The event architecture guide records the contract,
   migration command, and the relay's retry and deduplication model.
 
-### Milestone 5 implementation
+### Milestones 5 and 6 implementation
 
 - The local agent reads a pinned Git snapshot and restricts edits to an
   explicit file allowlist. Scripted or local Ollama responses drive the
   editor and reviewer roles. Declarative checks and run budgets govern
   patch delivery.
+- Opt-in OpenTelemetry records agent attempts and propagates trace
+  context across the Temporal CLI and separate worker processes.
+  The Collector routes traces to Jaeger and exposes metrics to Prometheus.
+  Grafana provisions the agent dashboard.
 
 ## Test status
 
@@ -187,11 +192,19 @@ Milestone 5 - Local agent runtime.
 - Upgraded from `20261215_0001` with an existing task. The task remained
   readable, the new outbox started empty, and `alembic check` passed.
 
-### Milestone 5
+### Milestones 5 and 6
 
-- `make test-agent` passed 7 tests covering Git patches, repair, path
-  admission, budgets, and the Ollama HTTP adapter.
-- `make lint-agent` and the agent runtime lockfile check passed.
+- `make test-agent` passed 8 tests covering Git patches, repair, path
+  admission, budgets, the Ollama HTTP adapter, and telemetry.
+- A CLI smoke test produced a Git-applicable patch against the committed
+  PRPRDK README.
+- `make test-orchestration` passed 4 tests. The distributed trace test
+  matched one trace ID across the CLI and both worker processes.
+- A temporary rootless Docker engine ran the observability stack.
+  Grafana provisioned the dashboard, Prometheus scraped agent outcomes,
+  latency and cost metrics, and Jaeger returned success and failure traces.
+- The 10 API unit tests, 13 Rust tests, lint, formatting, and both new
+  uv lock checks passed.
 
 ## Human approval
 
@@ -205,11 +218,14 @@ The human authorized moving to Milestones 5 and 6 on the M4-B1 baseline.
 
 ## Next action
 
-Review the local agent runtime. Milestone 6 adds observability.
-The Kafka relay, consumer recovery, and Redis work remain open in M4.
+Review Milestones 5 and 6. The Kafka relay, consumer recovery, and Redis
+work remain open in M4-B2 and M4-B3.
 
 ## Last implementation handoff
 
 Milestone 5 is on `feature/agent-runtime`, based on M4-B1 commit
-`5b2d1e8`. See [the agent runbook](docs/runbooks/agent-runtime.md)
-for local commands and verification steps.
+`5b2d1e8`. Milestone 6 is on `feature/observability` and builds on
+`feature/agent-runtime`. Compare those branches to review observability
+changes alone. The [agent](docs/runbooks/agent-runtime.md) and
+[observability](docs/runbooks/observability.md) runbooks contain local
+commands and verification steps.

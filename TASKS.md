@@ -180,11 +180,17 @@ STOP: CODE REVIEW TIME.
 The local gate uses declarative checks and committed text. The Ollama
 client was verified against a loopback HTTP fixture.
 
+# Milestone 6 - Local observability
+
+- [x] Trace agent runs, model calls, checks, and the distributed Temporal path.
+- [x] Report run outcomes, latency, token usage, and hosted inference charges.
+- [x] Provision the Collector, Jaeger, Prometheus, and Grafana dashboard.
+- [x] Verify a successful task and a controlled failure through the local stack.
+
 STOP: CODE REVIEW TIME.
 
 # Future milestones
 
-- [ ] M6: Observability.
 - [ ] M7: React control plane.
 - [ ] M8: Kubernetes.
 - [ ] M9: AWS, Azure and GCP.

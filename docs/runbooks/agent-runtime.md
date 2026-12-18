@@ -43,8 +43,8 @@ git -C "$demo" apply --check "$demo/fix.patch"
 
 The first proposal fails the syntax check. The second proposal passes
 both checks and is accepted by the reviewer. The report contains the
-base commit, attempts, calls, and token usage.
-Review the patch before applying it to your checkout.
+base commit, attempts, calls, token usage, and trace ID when telemetry is
+enabled. Review the patch before applying it to your checkout.
 
 ## Local model and run limits
 
@@ -72,4 +72,5 @@ uv run --project packages/python/agent_runtime --locked prprdk-agent \
   and a loopback HTTP fixture for the Ollama adapter.
 
 Use `make test-agent` to evaluate patch application, repair, budgets,
-and path controls.
+and path controls. See [the observability runbook](observability.md) to
+trace a successful or failed run.

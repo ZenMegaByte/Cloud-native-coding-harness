@@ -1,0 +1,33 @@
+services:
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.143.0
+    command: ["--config=/etc/prprdk/collector.yaml"]
+    volumes:
+      - ./otel/collector.yaml:/etc/prprdk/collector.yaml:ro
+    ports:
+      - "127.0.0.1:${PRPRDK_OTLP_PORT:-4318}:4318"
+
+  prometheus:
+    image: prom/prometheus:v3.8.1
+    volumes:
+      - ./prometheus/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:${PRPRDK_PROMETHEUS_PORT:-9090}:9090"
+
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.12.0
+    ports:
+      - "127.0.0.1:${PRPRDK_JAEGER_PORT:-16686}:16686"
+
+  grafana:
+    image: grafana/grafana:12.3.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${PRPRDK_GRAFANA_PASSWORD:?set PRPRDK_GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${PRPRDK_GRAFANA_PORT:-3000}:3000"

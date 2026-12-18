@@ -6,7 +6,12 @@ build-backend = "hatchling.build"
 name = "prprdk-orchestrator"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["grpcio>=1.86.1,<2", "protobuf>=7.35.1,<8", "temporalio>=1.20,<2"]
+dependencies = [
+    "grpcio>=1.86.1,<2",
+    "protobuf>=7.35.1,<8",
+    "prprdk-telemetry",
+    "temporalio[opentelemetry]>=1.20,<2",
+]
 
 [project.scripts]
 prprdk-orchestrator = "prprdk_orchestrator.cli:main"
@@ -14,6 +19,9 @@ prprdk-sandbox = "prprdk_orchestrator.sandbox:main"
 
 [dependency-groups]
 dev = ["grpcio-tools==1.86.1", "pytest>=8.3", "pytest-asyncio>=1", "ruff>=0.11"]
+
+[tool.uv.sources]
+prprdk-telemetry = { path = "../../packages/python/telemetry" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/prprdk_orchestrator", "src/prprdk_executor"]

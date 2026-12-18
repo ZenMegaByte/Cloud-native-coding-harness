@@ -240,6 +240,21 @@ inspect and apply the resulting patch. The scripted and loopback Ollama
 providers share the same contract. The check engine uses data and syntax
 validation, which suits the initial local evaluation.
 
+## ADR-017 - Local tracing and run metrics
+
+Status: Accepted
+
+Decision:
+Export OpenTelemetry from the agent and the Temporal CLI and workers when
+configured. Propagate trace context through Temporal. Route traces to
+Jaeger and metrics to Prometheus through the local Collector.
+
+Rationale:
+One trace ID can connect workflow submission and activity execution.
+Agent traces diagnose repair and provider failures. Metrics use bounded
+attributes and per-process resource identity, and report tokens supplied
+by the provider and hosted inference charges.
+
 ## ADR template
 
 Status:

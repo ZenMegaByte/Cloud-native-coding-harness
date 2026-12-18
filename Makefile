@@ -2,12 +2,13 @@
 
 .PHONY: help status branches check-env dev stop logs api migrate test test-integration lint
 .PHONY: test-orchestration test-sandbox lint-orchestration executor-bindings
-.PHONY: test-agent lint-agent
+.PHONY: test-agent lint-agent observability-up observability-down
 
 API_RUN = cd apps/api && uv run --locked
 API_ENV = $(if $(wildcard .env),--env-file ../../.env)
 ORCHESTRATOR_RUN = uv run --project services/orchestrator --locked
 AGENT_RUN = uv run --project packages/python/agent_runtime --locked
+OBSERVABILITY_COMPOSE = docker compose -f observability/compose.yaml
 
 help:
 	@echo "PRPRDK development commands"
@@ -28,7 +29,9 @@ help:
 	@echo "make lint-orchestration  Check orchestrator lint and formatting"
 	@echo "make executor-bindings   Regenerate the executor's Python gRPC bindings"
 	@echo "make test-agent          Run the local agent evaluation tests"
-	@echo "make lint-agent          Check agent lint and formatting"
+	@echo "make lint-agent          Check agent and telemetry source"
+	@echo "make observability-up   Start the local telemetry stack"
+	@echo "make observability-down Stop the local telemetry stack"
 
 status:
 	git status --short --branch
@@ -96,5 +99,11 @@ test-agent:
 	$(AGENT_RUN) pytest packages/python/agent_runtime/tests
 
 lint-agent:
-	$(AGENT_RUN) ruff check packages/python/agent_runtime
-	$(AGENT_RUN) ruff format --check packages/python/agent_runtime
+	$(AGENT_RUN) ruff check packages/python/agent_runtime packages/python/telemetry
+	$(AGENT_RUN) ruff format --check packages/python/agent_runtime packages/python/telemetry
+
+observability-up:
+	$(OBSERVABILITY_COMPOSE) up -d
+
+observability-down:
+	$(OBSERVABILITY_COMPOSE) stop
