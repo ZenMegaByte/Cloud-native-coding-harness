@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: prprdk-db
+spec:
+  selector: {app: prprdk-db}
+  ports:
+    - {name: postgres, port: 5432}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: prprdk-db
+spec:
+  serviceName: prprdk-db
+  replicas: 1
+  selector:
+    matchLabels: {app: prprdk-db}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests: {storage: 1Gi}
+  template:
+    metadata:
+      labels: {app: prprdk-db}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          image: {{ .Values.postgresImage | quote }}
+          imagePullPolicy: Never
+          securityContext:
+            {{- include "prprdk.secure" . | nindent 12 }}
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret }}
+                  key: postgres-password
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret }}
+                  key: app-password
+            - name: POSTGRES_DB
+              value: prprdk
+          volumeMounts:
+            - {name: bootstrap, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+            - {name: data, mountPath: /var/lib/postgresql}
+            - {name: socket, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "prprdk", "-h", "127.0.0.1"]
+          resources:
+            {{- include "prprdk.resources" . | nindent 12 }}
+      volumes:
+        - name: bootstrap
+          configMap: {name: prprdk-bootstrap}
+        - name: socket
+          emptyDir: {sizeLimit: 8Mi}
+        - name: tmp
+          emptyDir: {sizeLimit: 32Mi}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prprdk-bootstrap
+data:
+  init.sql: |
+    \getenv app_password APP_PASSWORD
+    CREATE ROLE harness LOGIN PASSWORD :'app_password';
+    ALTER DATABASE prprdk OWNER TO harness;

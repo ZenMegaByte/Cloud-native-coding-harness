@@ -1,4 +1,5 @@
 mod docker;
+mod kubernetes;
 
 use std::{env, io, net::SocketAddr, sync::Arc, time::Duration};
 
@@ -13,7 +14,7 @@ use tonic::{
     Request, Response, Status, service::interceptor::InterceptedService, transport::Server,
 };
 
-use self::docker::DockerSandbox;
+use self::{docker::DockerSandbox, kubernetes::KubernetesSandbox};
 
 mod proto {
     tonic::include_proto!("prprdk.executor.v1");
@@ -58,17 +59,60 @@ impl ExecutionSettings {
     }
 }
 
+#[derive(Clone)]
+enum Sandbox {
+    Docker(DockerSandbox),
+    Kubernetes(KubernetesSandbox),
+}
+
+impl Sandbox {
+    async fn initialize() -> Result<Self, Status> {
+        match env::var("PRPRDK_EXECUTOR_BACKEND").as_deref() {
+            Ok("docker") | Err(env::VarError::NotPresent) => {
+                DockerSandbox::initialize().await.map(Self::Docker)
+            }
+            Ok("kubernetes") => KubernetesSandbox::initialize().map(Self::Kubernetes),
+            _ => Err(Status::failed_precondition("Unknown executor backend")),
+        }
+    }
+
+    async fn run(
+        &self,
+        name: &str,
+        argv: &[String],
+        seconds: u32,
+        sender: &mpsc::Sender<Result<ExecuteEvent, Status>>,
+    ) -> Result<i32, Status> {
+        match self {
+            Self::Docker(engine) => engine.run(name, argv, seconds, sender).await,
+            Self::Kubernetes(engine) => engine.run(name, argv, seconds, sender).await,
+        }
+    }
+
+    async fn remove(&self, name: &str) -> Result<(), Status> {
+        match self {
+            Self::Docker(engine) => engine.remove(name).await,
+            Self::Kubernetes(engine) => engine.remove(name).await,
+        }
+    }
+
+    async fn reconcile(&self) {
+        // Kubernetes enforces activeDeadlineSeconds and TTL after completion.
+        if let Self::Docker(engine) = self {
+            engine.reconcile().await;
+        }
+    }
+}
+
 pub(crate) struct ExecutionServer {
     listener: TcpListener,
     token: String,
-    sandbox: DockerSandbox,
+    sandbox: Sandbox,
 }
 
 impl ExecutionServer {
     pub(crate) async fn bind(settings: ExecutionSettings) -> io::Result<Self> {
-        let sandbox = DockerSandbox::initialize()
-            .await
-            .map_err(io::Error::other)?;
+        let sandbox = Sandbox::initialize().await.map_err(io::Error::other)?;
         let listener = TcpListener::bind(settings.addr).await?;
         let address = listener.local_addr()?;
         tracing::info!(event = "executor.grpc_ready", grpc_addr = %address, "Execution API ready");
@@ -128,7 +172,7 @@ impl ExecutionServer {
 
 #[derive(Clone)]
 struct Execution {
-    sandbox: DockerSandbox,
+    sandbox: Sandbox,
     slots: Arc<Semaphore>,
     shutdown: watch::Receiver<bool>,
 }
@@ -160,7 +204,7 @@ impl Executor for Execution {
         let sandbox = self.sandbox.clone();
         let shutdown = self.shutdown.clone();
         tokio::spawn(async move {
-            let name = DockerSandbox::container_name();
+            let name = format!("prprdk-sandbox-{}", uuid::Uuid::new_v4());
             let result = tokio::select! {
                 _ = sender.closed() => None,
                 _ = stopping(shutdown) => Some(Err(Status::cancelled("Executor is shutting down"))),

@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: prprdk-api
+spec:
+  selector: {app: prprdk-api}
+  ports:
+    - {name: http, port: 8000, targetPort: 8000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prprdk-api
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: prprdk-api}
+  template:
+    metadata:
+      labels: {app: prprdk-api}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "prprdk.user" . | nindent 8 }}
+      initContainers:
+        {{- include "prprdk.wait" (dict "root" . "query" "SELECT 1") | nindent 8 }}
+        - name: migrate
+          image: {{ .Values.controlImage | quote }}
+          imagePullPolicy: Never
+          command: ["alembic", "upgrade", "head"]
+          securityContext:
+            {{- include "prprdk.secure" . | nindent 12 }}
+          env:
+            {{- include "prprdk.database" . | nindent 12 }}
+          resources:
+            {{- include "prprdk.resources" . | nindent 12 }}
+      containers:
+        - name: api
+          image: {{ .Values.controlImage | quote }}
+          imagePullPolicy: Never
+          securityContext:
+            {{- include "prprdk.secure" . | nindent 12 }}
+          env:
+            {{- include "prprdk.database" . | nindent 12 }}
+            - name: PRPRDK_FRONTEND_DIST
+              value: /app/web
+            - name: PRPRDK_CONTROL_USERS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret }}
+                  key: users
+          ports:
+            - {containerPort: 8000}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 4
+          resources:
+            {{- include "prprdk.resources" . | nindent 12 }}

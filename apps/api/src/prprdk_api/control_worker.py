@@ -5,6 +5,7 @@ import difflib
 import json
 import os
 import re
+import signal
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from io import StringIO
@@ -207,8 +208,13 @@ async def run_one(factory: sessionmaker) -> bool:
 async def main():
     engine = create_database_engine(os.environ["PRPRDK_DATABASE_URL"])
     factory = sessionmaker(engine)
+    # On scale-down, finish the current bounded run before releasing the executor.
+    stopping = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    if hasattr(loop, "add_signal_handler") and os.name == "posix":
+        loop.add_signal_handler(signal.SIGTERM, stopping.set)
     try:
-        while True:
+        while not stopping.is_set():
             if not await run_one(factory):
                 await asyncio.sleep(0.5)
     finally:

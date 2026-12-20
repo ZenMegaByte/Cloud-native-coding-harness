@@ -1,0 +1,17 @@
+**
+!apps/frontend/package*.json
+!apps/frontend/src/**
+!apps/frontend/index.html
+!apps/frontend/tsconfig.json
+!apps/frontend/vite.config.ts
+!apps/api/src/**
+!apps/api/pyproject.toml
+!apps/api/uv.lock
+!services/orchestrator/src/**
+!services/orchestrator/pyproject.toml
+!packages/python/telemetry/src/**
+!packages/python/telemetry/pyproject.toml
+!alembic.ini
+!database/migrations/**
+**/__pycache__
+**/.env*

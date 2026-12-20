@@ -28,6 +28,8 @@ help:
 	@echo "make test-sandbox        Run executor tests on a dedicated Docker engine"
 	@echo "make lint-orchestration  Check orchestrator lint and formatting"
 	@echo "make executor-bindings   Regenerate the executor's Python gRPC bindings"
+	@echo "make k8s-build           Build local API, web and executor images"
+	@echo "make k8s-check           Check chart, local scripts and Rust executor"
 	@echo "make web-build           Install locked frontend dependencies and build"
 	@echo "make web-test            Exercise a configured loopback control plane"
 	@echo "make control-worker      Run one control task worker"
@@ -121,3 +123,16 @@ web-test:
 
 control-worker:
 	$(API_RUN) $(API_ENV) python -m prprdk_api.control_worker
+
+.PHONY: k8s-build k8s-check
+K8S_DIR = infrastructure/kubernetes
+
+k8s-build:
+	docker build -t prprdk-control:m8 -f $(K8S_DIR)/Control.Dockerfile .
+	docker build -t prprdk-executor:m8 -f $(K8S_DIR)/Executor.Dockerfile .
+
+k8s-check:
+	helm lint $(K8S_DIR)/helm/prprdk
+	helm template prprdk $(K8S_DIR)/helm/prprdk -n prprdk >/dev/null
+	for script in $(K8S_DIR)/overlays/local/*.sh $(K8S_DIR)/tests/*.sh; do bash -n "$$script" || exit 1; done
+	cargo test --workspace --locked

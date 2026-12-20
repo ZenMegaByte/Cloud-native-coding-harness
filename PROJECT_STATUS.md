@@ -2,9 +2,9 @@
 
 ## Current milestone
 
-Milestone 7 - React control plane.
+Milestone 8 - Local Kubernetes.
 
-The local control plane is verified and awaiting review.
+The control plane and local Kubernetes deployment are verified and awaiting review.
 
 ## Development environment
 
@@ -42,10 +42,11 @@ The local control plane is verified and awaiting review.
 - [x] Bounded patch generation and editor-reviewer repair verified.
 - [x] Distributed Temporal traces and the local observability stack verified.
 - [x] React task submission, live output, patch review and cancellation verified.
+- [x] Local Helm deployment, Kubernetes sandbox Jobs and worker scaling verified.
 
 ## Current batch
 
-Milestone 7 - Authenticated local execution workflow.
+Milestone 8 - Local deployment and bounded Kubernetes execution.
 
 ### M0-B1 assessment findings
 
@@ -150,6 +151,13 @@ Milestone 7 - Authenticated local execution workflow.
 - The React UI uses bearer-authenticated fetches and event streams.
   See [local setup and access boundaries](docs/runbooks/control-plane.md).
 
+### Milestone 8 implementation
+
+- The Helm chart runs the API, PostgreSQL, Python workers and native
+  Rust sidecars on kind. A dedicated namespace isolates sandbox Jobs.
+- The [Kubernetes runbook](docs/runbooks/kubernetes.md) covers image
+  loading, deployment, smoke tests and worker scaling.
+
 ## Test status
 
 ### Milestone 0
@@ -222,6 +230,19 @@ Milestone 7 - Authenticated local execution workflow.
 - Chromium passed a full workflow using local PostgreSQL and the Rust
   Docker executor, including cancellation and a mobile width check.
 
+### Milestone 8
+
+- Built both local images and installed the release on a private kind
+  0.33 cluster with Kubernetes 1.37. A fresh second release started
+  with zero restarts and passed the full Chromium workflow.
+- Verified RBAC denials, blocked sandbox API egress, PID and memory
+  enforcement, UID, literal argument handling, exit 124 and Job removal.
+- Two concurrent delay Jobs completed during a scale-down from two
+  workers to one. Scaling back to two restored both ready replicas.
+- 14 Rust tests, 4 Docker regression tests, 17 API unit tests and 13
+  PostgreSQL integration tests passed. Helm lint and template rendering,
+  Rust formatting, Clippy with warnings denied and Ruff passed.
+
 ## Human approval
 
 The human approved M0-B2 and the local branch replacement, then approved
@@ -236,11 +257,10 @@ The human requested Milestones 7 and 8 on separate branches.
 
 ## Next action
 
-Review M7 and verify the deployment on local Kubernetes in M8.
-The Kafka relay, consumer recovery and Redis work remain open in M4.
+Review M7 and M8, including owner access and the Kubernetes isolation
+boundaries. M4-B2 and M4-B3 remain open. M9 requires separate approval.
 
 ## Last implementation handoff
 
-Milestone 7 is on `feature/react-control-plane`, based on
-`feature/observability`. The local recipes cover JSON formatting,
-sandbox identity and cancellation. They do not launch the agent CLI.
+Milestone 8 uses `feature/kubernetes` and depends on the M7 control plane.
+Use the dedicated kind runbook. No cloud infrastructure is required.

@@ -1,0 +1,7 @@
+**
+!Cargo.toml
+!Cargo.lock
+!services/executor/Cargo.toml
+!services/executor/build.rs
+!services/executor/src/**
+!contracts/protobuf/**

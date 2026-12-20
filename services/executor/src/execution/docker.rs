@@ -49,10 +49,6 @@ impl DockerSandbox {
         Ok(Self { image_id })
     }
 
-    pub(super) fn container_name() -> String {
-        format!("{PREFIX}{}", Uuid::new_v4())
-    }
-
     pub(super) async fn run(
         &self,
         name: &str,

@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prprdk-worker
+spec:
+  replicas: {{ .Values.workers }}
+  selector:
+    matchLabels: {app: prprdk-worker}
+  template:
+    metadata:
+      labels: {app: prprdk-worker}
+    spec:
+      securityContext:
+        {{- include "prprdk.user" . | nindent 8 }}
+      serviceAccountName: prprdk-executor
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 75
+      initContainers:
+        {{- include "prprdk.wait" (dict "root" . "query" "SELECT 1 FROM control_runs LIMIT 0") | nindent 8 }}
+        - name: executor
+          restartPolicy: Always
+          startupProbe:
+            exec:
+              command: ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/50051"]
+            periodSeconds: 2
+            failureThreshold: 15
+          image: {{ .Values.executorImage | quote }}
+          imagePullPolicy: Never
+          securityContext:
+            {{- include "prprdk.secure" . | nindent 12 }}
+          env:
+            {{- include "prprdk.executor" . | nindent 12 }}
+            - name: PRPRDK_EXECUTOR_BACKEND
+              value: kubernetes
+            - name: PRPRDK_SANDBOX_NAMESPACE
+              value: {{ .Release.Namespace }}-sandbox
+            - name: KUBECONFIG
+              value: /etc/prprdk/config
+            - name: HOME
+              value: /tmp
+          resources:
+            {{- include "prprdk.resources" . | nindent 12 }}
+          volumeMounts:
+            - {name: kubeconfig, mountPath: /etc/prprdk, readOnly: true}
+            - {name: cache, mountPath: /tmp}
+            - name: identity
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+      containers:
+        - name: worker
+          image: {{ .Values.controlImage | quote }}
+          imagePullPolicy: Never
+          command: ["python", "-m", "prprdk_api.control_worker"]
+          securityContext:
+            {{- include "prprdk.secure" . | nindent 12 }}
+          env:
+            {{- include "prprdk.database" . | nindent 12 }}
+            {{- include "prprdk.executor" . | nindent 12 }}
+          resources:
+            {{- include "prprdk.resources" . | nindent 12 }}
+      volumes:
+        - name: kubeconfig
+          configMap: {name: executor-kubeconfig}
+        - name: cache
+          emptyDir: {sizeLimit: 32Mi}
+        - name: identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - {key: ca.crt, path: ca.crt}
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef: {fieldPath: metadata.namespace}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: executor-kubeconfig
+data:
+  config: |
+    apiVersion: v1
+    kind: Config
+    clusters:
+      - name: local
+        cluster:
+          server: https://{{ .Values.apiService }}:443
+          certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    users:
+      - name: executor
+        user:
+          tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+    contexts:
+      - name: local
+        context: {cluster: local, user: executor}
+    current-context: local

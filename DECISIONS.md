@@ -269,6 +269,22 @@ lifecycle to Rust. This supports multiple workers without replaying
 uncertain outcomes or accepting user commands. The JSON recipe is a
 data transform. The sandbox recipes use only fixed argument lists.
 
+## ADR-019 - Local Kubernetes Job executor
+
+Run one Python worker and a native Rust sidecar per replica. A worker
+stops claiming work on SIGTERM and drains its current run before the
+sidecar exits. Only Rust mounts the scoped Kubernetes identity. Keep
+gRPC on loopback and use a dedicated namespace with restricted pod
+admission, deny-all networking and quotas for short-lived Jobs.
+
+Use the version-matched kubectl binary with typed JSON construction
+and direct process arguments. This preserves the Docker gRPC contract
+and central allowlist with no additional Kubernetes SDK. Each request
+pays CLI startup and Job scheduling overhead. Log streams are merged
+and deadlines include scheduling. The Job deadline and TTL bound
+orphan lifetime even after executor failure. Validate these tradeoffs
+before increasing concurrency or adding another backend.
+
 ## ADR template
 
 Status:

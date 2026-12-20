@@ -198,9 +198,17 @@ STOP: CODE REVIEW TIME.
 
 STOP: CODE REVIEW TIME.
 
+# Milestone 8 - Local Kubernetes
+
+- [x] Build local images and deploy the control plane with Helm on kind.
+- [x] Add a selectable Rust Kubernetes Job provider with deadlines and cleanup.
+- [x] Enforce resource quotas, namespace isolation, RBAC and network policies.
+- [x] Verify simultaneous jobs, graceful scale-down, recovery and the browser workflow.
+
+STOP: CODE REVIEW TIME.
+
 # Future milestones
 
-- [ ] M8: Kubernetes.
 - [ ] M9: AWS, Azure and GCP.
 - [ ] M10: Benchmarking and release.
 
