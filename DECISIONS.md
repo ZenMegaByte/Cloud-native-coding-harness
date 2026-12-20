@@ -255,6 +255,20 @@ Agent traces diagnose repair and provider failures. Metrics use bounded
 attributes and per-process resource identity, and report tokens supplied
 by the provider and hosted inference charges.
 
+## ADR-018 - Owner-scoped developer runs
+
+Use an explicit user-to-key map on the local API. Keep the key in browser
+memory and authenticate every fetch, including the event stream. Persist
+ownership, inputs and bounded results beside the task in PostgreSQL.
+Commit task, ownership and outbox entry atomically. Keep private records
+out of the legacy task API even when control access is disabled.
+
+Workers claim only these runs using SKIP LOCKED. Serialize cancellation
+and completion on the same row, fail expired work and leave sandbox
+lifecycle to Rust. This supports multiple workers without replaying
+uncertain outcomes or accepting user commands. The JSON recipe is a
+data transform. The sandbox recipes use only fixed argument lists.
+
 ## ADR template
 
 Status:

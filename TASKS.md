@@ -189,9 +189,17 @@ client was verified against a loopback HTTP fixture.
 
 STOP: CODE REVIEW TIME.
 
+# Milestone 7 - React control plane
+
+- [x] Submit tasks and view owner-scoped platform counts and recent history.
+- [x] Stream live events and terminal output, inspect Git diffs and test reports.
+- [x] Cancel queued and running tasks, enforce ownership and protect legacy reads.
+- [x] Verify the complete local workflow in Chromium against real services.
+
+STOP: CODE REVIEW TIME.
+
 # Future milestones
 
-- [ ] M7: React control plane.
 - [ ] M8: Kubernetes.
 - [ ] M9: AWS, Azure and GCP.
 - [ ] M10: Benchmarking and release.

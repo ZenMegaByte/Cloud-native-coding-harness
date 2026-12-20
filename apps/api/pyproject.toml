@@ -9,6 +9,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
     "fastapi>=0.168",
+    "prprdk-orchestrator",
     "psycopg[binary]>=3.2",
     "sqlalchemy>=2.0",
     "uvicorn>=0.34",
@@ -34,3 +35,6 @@ target-version = "py312"
 
 [tool.ruff.lint]
 extend-select = ["I"]
+
+[tool.uv.sources]
+prprdk-orchestrator = { path = "../../services/orchestrator" }

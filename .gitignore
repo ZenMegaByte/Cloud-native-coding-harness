@@ -17,3 +17,7 @@ dist/
 node_modules/
 target/
 /.temporal/
+
+# Browser test output
+playwright-report/
+test-results/

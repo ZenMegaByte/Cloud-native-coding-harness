@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from prprdk_api.database import get_session
 from prprdk_api.events import TaskCreatedV1
-from prprdk_api.models import OutboxEvent, Task
+from prprdk_api.models import ControlRun, OutboxEvent, Task
 
 router = APIRouter(prefix="/api/v1/tasks", tags=["tasks"])
 TaskSession = Annotated[Session, Depends(get_session, scope="function")]
@@ -42,10 +42,17 @@ class TaskResponse(BaseModel):
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_task(payload: TaskCreate, session: TaskSession) -> TaskResponse:
+    task = enqueue(payload, session)
+    response = TaskResponse.model_validate(task)
+    session.commit()
+    return response
+
+
+def enqueue(payload: TaskCreate, session: Session) -> Task:
+    """Let the caller commit task, outbox entry and optional ownership together."""
     task = Task(title=payload.title, description=payload.description)
     session.add(task)
     session.flush()
-    response = TaskResponse.model_validate(task)
     event = TaskCreatedV1(
         event_id=uuid4(),
         event_type="task.created",
@@ -62,13 +69,12 @@ def create_task(payload: TaskCreate, session: TaskSession) -> TaskResponse:
             payload=event.model_dump(mode="json"),
         )
     )
-    session.commit()
-    return response
+    return task
 
 
 @router.get("/{task_id}")
 def get_task(task_id: UUID, session: TaskSession) -> TaskResponse:
     task = session.get(Task, task_id)
-    if task is None:
+    if task is None or session.get(ControlRun, task_id) is not None:
         raise HTTPException(status_code=404, detail="Task not found")
     return TaskResponse.model_validate(task)

@@ -2,9 +2,9 @@
 
 ## Current milestone
 
-Milestone 6 - Local observability.
+Milestone 7 - React control plane.
 
-Milestones 5 and 6 are verified locally and awaiting review.
+The local control plane is verified and awaiting review.
 
 ## Development environment
 
@@ -41,10 +41,11 @@ Milestones 5 and 6 are verified locally and awaiting review.
 - [x] Versioned task-created contract and transactional outbox verified.
 - [x] Bounded patch generation and editor-reviewer repair verified.
 - [x] Distributed Temporal traces and the local observability stack verified.
+- [x] React task submission, live output, patch review and cancellation verified.
 
 ## Current batch
 
-Milestones 5 and 6 - Local agent runtime and observability.
+Milestone 7 - Authenticated local execution workflow.
 
 ### M0-B1 assessment findings
 
@@ -142,6 +143,13 @@ Milestones 5 and 6 - Local agent runtime and observability.
   The Collector routes traces to Jaeger and exposes metrics to Prometheus.
   Grafana provisions the agent dashboard.
 
+### Milestone 7 implementation
+
+- Migration `20261218_0003` attaches private runs to tasks. PostgreSQL
+  stores events, check results and patches. A separate worker claims runs.
+- The React UI uses bearer-authenticated fetches and event streams.
+  See [local setup and access boundaries](docs/runbooks/control-plane.md).
+
 ## Test status
 
 ### Milestone 0
@@ -206,6 +214,14 @@ Milestones 5 and 6 - Local agent runtime and observability.
 - The 10 API unit tests, 13 Rust tests, lint, formatting, and both new
   uv lock checks passed.
 
+### Milestone 7
+
+- 17 API unit tests and 13 PostgreSQL integration tests passed, including
+  control access, ownership, SSE, cancellation and legacy route isolation.
+- Ruff, uv lock checks, TypeScript and Vite production build passed.
+- Chromium passed a full workflow using local PostgreSQL and the Rust
+  Docker executor, including cancellation and a mobile width check.
+
 ## Human approval
 
 The human approved M0-B2 and the local branch replacement, then approved
@@ -216,16 +232,15 @@ The human reviewed and accepted Milestones 2 and 3 and authorized
 starting Milestone 4.
 The human authorized moving to Milestones 5 and 6 on the M4-B1 baseline.
 
+The human requested Milestones 7 and 8 on separate branches.
+
 ## Next action
 
-Review Milestones 5 and 6. The Kafka relay, consumer recovery, and Redis
-work remain open in M4-B2 and M4-B3.
+Review M7 and verify the deployment on local Kubernetes in M8.
+The Kafka relay, consumer recovery and Redis work remain open in M4.
 
 ## Last implementation handoff
 
-Milestone 5 is on `feature/agent-runtime`, based on M4-B1 commit
-`5b2d1e8`. Milestone 6 is on `feature/observability` and builds on
-`feature/agent-runtime`. Compare those branches to review observability
-changes alone. The [agent](docs/runbooks/agent-runtime.md) and
-[observability](docs/runbooks/observability.md) runbooks contain local
-commands and verification steps.
+Milestone 7 is on `feature/react-control-plane`, based on
+`feature/observability`. The local recipes cover JSON formatting,
+sandbox identity and cancellation. They do not launch the agent CLI.

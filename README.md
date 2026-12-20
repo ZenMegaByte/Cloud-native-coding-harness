@@ -108,6 +108,7 @@ at `make migrate`. Run `make help` for the command list.
 - [Local Temporal workflows and workers](docs/runbooks/orchestration.md)
 - [Local gRPC and Docker sandbox setup](docs/runbooks/sandbox.md)
 - [Local coding agent and Git patch evaluation](docs/runbooks/agent-runtime.md)
+- [React control plane and task worker](docs/runbooks/control-plane.md)
 - [Tracing, metrics, and Grafana](docs/runbooks/observability.md)
 - AGENTS.md: concise AI implementation instructions.
 - PROJECT_STATUS.md: current implementation status.

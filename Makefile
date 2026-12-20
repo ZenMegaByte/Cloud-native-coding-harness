@@ -28,6 +28,9 @@ help:
 	@echo "make test-sandbox        Run executor tests on a dedicated Docker engine"
 	@echo "make lint-orchestration  Check orchestrator lint and formatting"
 	@echo "make executor-bindings   Regenerate the executor's Python gRPC bindings"
+	@echo "make web-build           Install locked frontend dependencies and build"
+	@echo "make web-test            Exercise a configured loopback control plane"
+	@echo "make control-worker      Run one control task worker"
 	@echo "make test-agent          Run the local agent evaluation tests"
 	@echo "make lint-agent          Check agent and telemetry source"
 	@echo "make observability-up   Start the local telemetry stack"
@@ -107,3 +110,14 @@ observability-up:
 
 observability-down:
 	$(OBSERVABILITY_COMPOSE) stop
+
+.PHONY: web-build web-test control-worker
+web-build:
+	npm --prefix apps/frontend ci --ignore-scripts --no-audit
+	npm --prefix apps/frontend run build
+
+web-test:
+	npm --prefix apps/frontend test
+
+control-worker:
+	$(API_RUN) $(API_ENV) python -m prprdk_api.control_worker

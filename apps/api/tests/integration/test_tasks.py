@@ -187,3 +187,89 @@ def test_unknown_task_returns_not_found(client: TestClient) -> None:
 
 def test_task_id_must_be_a_uuid(client: TestClient) -> None:
     assert client.get("/api/v1/tasks/not-a-uuid").status_code == 422
+
+
+def test_private_runs(migrated_url: URL, monkeypatch):
+    import asyncio
+
+    from sqlalchemy.orm import sessionmaker
+
+    from prprdk_api.control_worker import run_one
+
+    settings = Settings(database_url=migrated_url.render_as_string(hide_password=False))
+    url = "/api/v1/control/tasks"
+    users = {"alex": "a" * 64, "sam": "b" * 64}
+    monkeypatch.setenv("PRPRDK_CONTROL_USERS", json.dumps(users))
+    alex = {"Authorization": "Bearer " + users["alex"]}
+    sam = {"Authorization": "Bearer " + users["sam"]}
+    engine = create_database_engine(migrated_url)
+    factory = sessionmaker(engine)
+    try:
+        with TestClient(create_app(settings)) as browser:
+            assert browser.get(url).status_code == 401
+            assert (
+                browser.get(url, headers={"Authorization": "Bearer wrong"}).status_code
+                == 401
+            )
+            body = {
+                "title": "Sort keys",
+                "recipe": "format-json",
+                "source": '{"b":2,"a":1}',
+            }
+            assert (
+                browser.post(
+                    url, headers=alex, json={**body, "owner": "sam"}
+                ).status_code
+                == 422
+            )
+            assert (
+                browser.post(
+                    url, headers=alex, json={**body, "recipe": "sh"}
+                ).status_code
+                == 422
+            )
+            created = browser.post(url, headers=alex, json=body)
+            assert created.status_code == 201
+            target = url + "/" + created.json()["id"]
+            assert browser.get(target, headers=sam).status_code == 404
+            assert browser.get(target + "/events", headers=sam).status_code == 404
+            assert browser.post(target + "/cancel", headers=sam).status_code == 404
+            assert browser.get(url, headers=sam).json()["tasks"] == []
+            assert asyncio.run(run_one(factory))
+            result = browser.get(target, headers=alex)
+            assert result.headers["cache-control"] == "no-store"
+            assert result.json()["status"] == "passed"
+            assert '+  "a": 1,' in result.json()["patch"]
+            assert result.json()["checks"][0]["passed"]
+            assert (
+                "Worker started" in browser.get(target + "/events", headers=alex).text
+            )
+            assert browser.post(target + "/cancel", headers=alex).status_code == 409
+            for payload, status in [
+                ({**body, "source": "invalid"}, "failed"),
+                ({"title": "Cancel me", "recipe": "sandbox-delay"}, "cancelled"),
+            ]:
+                item = browser.post(url, headers=alex, json=payload).json()
+                link = url + "/" + item["id"]
+                if status == "cancelled":
+                    assert (
+                        browser.post(link + "/cancel", headers=alex).status_code == 200
+                    )
+                    assert not asyncio.run(run_one(factory))
+                else:
+                    assert asyncio.run(run_one(factory))
+                assert browser.get(link, headers=alex).json()["status"] == status
+            assert browser.get(url, headers=alex).json()["counts"] == {
+                "passed": 1,
+                "failed": 1,
+                "cancelled": 1,
+            }
+        monkeypatch.delenv("PRPRDK_CONTROL_USERS")
+        with TestClient(create_app(settings)) as anonymous:
+            assert (
+                anonymous.get("/api/v1/tasks/" + created.json()["id"]).status_code
+                == 404
+            )
+            assert anonymous.get(url).status_code == 503
+    finally:
+        engine.dispose()
